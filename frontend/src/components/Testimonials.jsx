@@ -1,7 +1,7 @@
 const testimonials = [
   {
     quote:
-      '"I was ver amazing to this precious gift and now i am waiting for my hubby\'s reaction"',
+      '"He really liked it especially the letter part"',
     image: "03020ae6-a5b3-4467-8333-08ca2246bb49.png",
     alt: "Birthday WhatsApp review",
   },
@@ -12,32 +12,32 @@ const testimonials = [
   },
   {
     quote:
-      '"Customer care I didn\'t expect they will do this as soon as possible"',
+      '"He really liked it especially the letter part"',
     image: "03020ae6-a5b3-4467-8333-08ca2246bb49.png",
     alt: "Customer support WhatsApp review",
   },
   {
     quote:
-      '"Customer care I didn\'t expect they will do this as soon as possible"',
+      '"He really liked it especially the letter part"',
     image: "03020ae6-a5b3-4467-8333-08ca2246bb49.png",
     alt: "Customer support WhatsApp review",
   },
   {
     quote:
-      '"Customer care I didn\'t expect they will do this as soon as possible"',
+      '"He really liked it especially the letter part"',
     image: "03020ae6-a5b3-4467-8333-08ca2246bb49.png",
     alt: "Customer support WhatsApp review",
   },
   {
     quote:
-      '"Customer care I didn\'t expect they will do this as soon as possible"',
+      '"He really liked it especially the letter part"',
     image: "03020ae6-a5b3-4467-8333-08ca2246bb49.png",
     alt: "Customer support WhatsApp review",
   },
 ];
 
 const quoteStyle =
-  "mx-2 w-full max-w-[88%] sm:max-w-[78%] lg:max-w-[80%] rounded-xl bg-white px-3 py-3 text-center text-[12px] italic leading-5 text-[#4a4452] shadow-md sm:text-[13px] md:mx-4 md:px-4 md:text-[14px] lg:text-[15px]";
+  "mx-2 max-w-[68%] sm:max-w-[60%] rounded-xl bg-white px-3 py-3 text-center text-[12px] italic leading-5 text-[#4a4452] shadow-md sm:text-[13px] md:mx-4 md:max-w-[65%] md:px-4 md:text-[14px] lg:max-w-[70%] lg:text-[15px]";
 
 const Testimonials = () => {
   return (
