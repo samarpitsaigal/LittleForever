@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 const STEPS = [
   { num: '01', label: 'The star' },
@@ -8,35 +8,126 @@ const STEPS = [
   { num: '05', label: 'The letter' },
 ];
 
+const STEP_META = {
+  1: {
+    heading: "Who's the birthday star?",
+    sub: "You're about to make someone's day unforgettable",
+  },
+  2: {
+    heading: 'Pick their cake',
+    sub: 'Choose a sweet style for the celebration',
+  },
+  3: {
+    heading: 'Add the balloons',
+    sub: 'A little extra pop for their big day',
+  },
+  4: {
+    heading: 'Add photos',
+    sub: 'A few memories to make it personal',
+  },
+  5: {
+    heading: 'Write the letter',
+    sub: 'Say what you really feel',
+  },
+};
+
+const CAKES = [
+  { id: 'chocolate', name: 'Chocolate Bliss', emoji: '🎂', note: 'Rich, classic & loved by all' },
+  { id: 'strawberry', name: 'Strawberry Dream', emoji: '🍰', note: 'Sweet, pink & full of joy' },
+  { id: 'vanilla', name: 'Vanilla Sprinkle', emoji: '🧁', note: 'Light, fun & celebratory' },
+];
+
+const SUGGESTIONS = [
+  'You make every day brighter',
+  'Stay awesome, always',
+  'More laughs, more memories',
+  'Cheers to your best year',
+  'Forever grateful for you',
+  'Keep shining, birthday star',
+];
+
+function BalloonIcon({ className }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <ellipse cx="12" cy="9" rx="6" ry="7" />
+      <path d="M12 16v2" />
+      <path d="M10.5 18h3l-1.5 2z" fill="currentColor" stroke="none" />
+      <path d="M12 20c0 1.2-.8 1.8-.8 2.8" />
+    </svg>
+  );
+}
+
 export default function Birthday() {
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState({
     theirName: '',
     yourName: '',
     turningAge: '',
+    balloonMessages: ['', '', '', '', ''],
   });
+  const [selectedCake, setSelectedCake] = useState('');
+  const [suggestionWarning, setSuggestionWarning] = useState('');
 
   const isStep1Valid =
     formData.theirName.trim().length > 0 && formData.yourName.trim().length > 0;
+  const isStep2Valid = selectedCake !== '';
+  const isStep3Valid = formData.balloonMessages.some((m) => m.trim().length > 0);
+
+  const canContinue =
+    (currentStep === 1 && isStep1Valid) ||
+    (currentStep === 2 && isStep2Valid) ||
+    (currentStep === 3 && isStep3Valid) ||
+    currentStep > 3;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleBalloonChange = (index, value) => {
+    setSuggestionWarning('');
+    setFormData((prev) => {
+      const next = [...prev.balloonMessages];
+      next[index] = value.slice(0, 50);
+      return { ...prev, balloonMessages: next };
+    });
+  };
+
+  const handleSuggestionClick = (text) => {
+    const emptyIndex = formData.balloonMessages.findIndex((m) => m.trim() === '');
+    if (emptyIndex === -1) {
+      setSuggestionWarning('All 5 balloon fields are already filled.');
+      return;
+    }
+    setSuggestionWarning('');
+    setFormData((prev) => {
+      const next = [...prev.balloonMessages];
+      next[emptyIndex] = text.slice(0, 50);
+      return { ...prev, balloonMessages: next };
+    });
+  };
+
   const handleNext = (e) => {
     e.preventDefault();
-    if (!isStep1Valid) return;
-    // Next step logic yahan add karein
+    if (!canContinue) return;
     setCurrentStep((prev) => Math.min(prev + 1, 5));
   };
 
+  const meta = STEP_META[currentStep] || STEP_META[1];
+
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#FAF7F5] text-[#1E1E1E]">
-      
       {/* Left Sidebar Panel (Soft Blush Gradient + Doodles + Stepper) */}
       <aside className="relative lg:col-span-5 bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#F9F3F2] px-8 py-10 sm:px-12 sm:py-12 flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r border-[#EDE3E4]">
-        
         {/* Subtle Hand-Drawn Line Doodles (SVG) */}
         <svg
           aria-hidden="true"
@@ -117,11 +208,9 @@ export default function Birthday() {
 
           {/* Step Heading */}
           <h1 className="mt-5 font-serif text-3xl sm:text-4xl font-bold text-[#1E1E1E] tracking-tight">
-            Who&apos;s the birthday star?
+            {meta.heading}
           </h1>
-          <p className="mt-2.5 text-sm sm:text-base text-[#6E6365]">
-            You&apos;re about to make someone&apos;s day unforgettable
-          </p>
+          <p className="mt-2.5 text-sm sm:text-base text-[#6E6365]">{meta.sub}</p>
         </div>
 
         {/* Bottom Progress Stepper List */}
@@ -157,70 +246,165 @@ export default function Birthday() {
 
       {/* Right Main Form Area */}
       <main className="lg:col-span-7 flex flex-col justify-between px-8 py-10 sm:px-16 sm:py-12">
-        
-        {/* Top-Aligned Form Fields with Tab-Style Top Labels */}
-        <form id="star-form" onSubmit={handleNext} className="max-w-lg w-full pt-2 space-y-6">
-          
-          {/* Field 1: Their name */}
-          <div className="relative pt-5">
-            <label
-              htmlFor="theirName"
-              className="absolute top-0 left-0 inline-block rounded-t-lg border border-b-0 border-[#E5DFDB] bg-[#F2EDE9] px-3 py-1 text-xs font-medium text-[#C81E4C]"
-            >
-              Their name
-            </label>
-            <input
-              id="theirName"
-              name="theirName"
-              type="text"
-              value={formData.theirName}
-              onChange={handleChange}
-              placeholder="e.g. Ananya"
-              className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
-            />
-          </div>
+        <form id="star-form" onSubmit={handleNext} className="max-w-2xl w-full pt-2">
+          {currentStep === 1 && (
+            <div className="max-w-lg space-y-6">
+              {/* Field 1: Their name */}
+              <div className="relative pt-5">
+                <label
+                  htmlFor="theirName"
+                  className="absolute top-0 left-0 inline-block rounded-t-lg border border-b-0 border-[#E5DFDB] bg-[#F2EDE9] px-3 py-1 text-xs font-medium text-[#C81E4C]"
+                >
+                  Their name
+                </label>
+                <input
+                  id="theirName"
+                  name="theirName"
+                  type="text"
+                  value={formData.theirName}
+                  onChange={handleChange}
+                  placeholder="e.g. Ananya"
+                  className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
+                />
+              </div>
 
-          {/* Field 2: Your name */}
-          <div className="relative pt-5">
-            <label
-              htmlFor="yourName"
-              className="absolute top-0 left-0 inline-block rounded-t-lg border border-b-0 border-[#E5DFDB] bg-[#F2EDE9] px-3 py-1 text-xs font-medium text-[#C81E4C]"
-            >
-              Your name
-            </label>
-            <input
-              id="yourName"
-              name="yourName"
-              type="text"
-              value={formData.yourName}
-              onChange={handleChange}
-              placeholder="e.g. Rahul"
-              className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
-            />
-          </div>
+              {/* Field 2: Your name */}
+              <div className="relative pt-5">
+                <label
+                  htmlFor="yourName"
+                  className="absolute top-0 left-0 inline-block rounded-t-lg border border-b-0 border-[#E5DFDB] bg-[#F2EDE9] px-3 py-1 text-xs font-medium text-[#C81E4C]"
+                >
+                  Your name
+                </label>
+                <input
+                  id="yourName"
+                  name="yourName"
+                  type="text"
+                  value={formData.yourName}
+                  onChange={handleChange}
+                  placeholder="e.g. Rahul"
+                  className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
+                />
+              </div>
 
-          {/* Field 3: Turning age (optional) */}
-          <div className="relative pt-5">
-            <label
-              htmlFor="turningAge"
-              className="absolute top-0 left-0 inline-block rounded-t-lg border border-b-0 border-[#E5DFDB] bg-[#F2EDE9] px-3 py-1 text-xs font-medium text-[#C81E4C]"
-            >
-              Turning age{' '}
-              <span className="font-normal text-[#8E8583]">(optional)</span>
-            </label>
-            <input
-              id="turningAge"
-              name="turningAge"
-              type="number"
-              min="1"
-              max="120"
-              value={formData.turningAge}
-              onChange={handleChange}
-              placeholder="e.g. 25"
-              className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
-            />
-          </div>
+              {/* Field 3: Turning age (optional) */}
+              <div className="relative pt-5">
+                <label
+                  htmlFor="turningAge"
+                  className="absolute top-0 left-0 inline-block rounded-t-lg border border-b-0 border-[#E5DFDB] bg-[#F2EDE9] px-3 py-1 text-xs font-medium text-[#C81E4C]"
+                >
+                  Turning age <span className="font-normal text-[#8E8583]">(optional)</span>
+                </label>
+                <input
+                  id="turningAge"
+                  name="turningAge"
+                  type="number"
+                  min="1"
+                  max="120"
+                  value={formData.turningAge}
+                  onChange={handleChange}
+                  placeholder="e.g. 25"
+                  className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
+                />
+              </div>
+            </div>
+          )}
 
+          {currentStep === 2 && (
+            <div>
+              <p className="text-sm font-medium text-[#6E6365] mb-5">Choose one cake</p>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {CAKES.map((cake) => {
+                  const active = selectedCake === cake.id;
+                  return (
+                    <button
+                      key={cake.id}
+                      type="button"
+                      onClick={() => setSelectedCake(cake.id)}
+                      className={`group relative rounded-2xl border p-5 text-left transition-all duration-200 ${
+                        active
+                          ? 'border-[#C81E4C] bg-[#FFF5F7] shadow-md ring-2 ring-[#F3C9D4]'
+                          : 'border-[#E8E1DD] bg-white hover:-translate-y-1 hover:border-[#E7B8C5] hover:shadow-sm'
+                      }`}
+                    >
+                      <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-[#FAF1F3] text-5xl">
+                        <span aria-hidden="true">{cake.emoji}</span>
+                      </div>
+                      <h3 className="mt-4 text-base font-semibold text-[#1E1E1E]">{cake.name}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-[#7A7072]">{cake.note}</p>
+                      {active && (
+                        <span className="absolute right-4 top-4 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#C81E4C] text-xs text-white">
+                          ✓
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {currentStep === 3 && (
+            <div className="max-w-xl">
+              <p className="text-sm font-medium text-[#6E6365] mb-5">
+                Write a short message for each balloon
+              </p>
+              <div className="flex flex-col gap-4">
+                {formData.balloonMessages.map((msg, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center gap-3 rounded-xl border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3 transition-colors focus-within:border-[#C81E4C] focus-within:bg-white"
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FBE8ED] text-[#C81E4C]">
+                      <BalloonIcon className="h-5 w-5" />
+                    </div>
+                    <input
+                      type="text"
+                      value={msg}
+                      onChange={(e) => handleBalloonChange(index, e.target.value)}
+                      maxLength={50}
+                      placeholder={`Balloon message ${index + 1}`}
+                      className="min-w-0 flex-1 bg-transparent text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none"
+                      aria-label={`Balloon message ${index + 1}`}
+                    />
+                    <span className="shrink-0 text-xs font-medium tabular-nums text-[#8E8583]">
+                      {msg.length}/50
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <p className="mt-6 text-sm text-[#6E6365]">
+                Need a spark? <span className="font-medium text-[#C81E4C]">Tap to use</span>
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                {SUGGESTIONS.map((text) => (
+                  <button
+                    key={text}
+                    type="button"
+                    onClick={() => handleSuggestionClick(text)}
+                    className="rounded-xl border border-[#E8DFDC] bg-white px-3 py-2.5 text-left text-sm text-[#5A4E51] transition-all hover:-translate-y-0.5 hover:border-[#E7B8C5] hover:bg-[#FFF8FA] hover:text-[#A61731]"
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+              {suggestionWarning && (
+                <p className="mt-3 text-sm text-[#C81E4C]" role="status" aria-live="polite">
+                  {suggestionWarning}
+                </p>
+              )}
+            </div>
+          )}
+
+          {currentStep > 3 && (
+            <div className="max-w-lg rounded-2xl border border-[#E8E1DD] bg-white p-8 text-center">
+              <p className="text-lg font-semibold text-[#1E1E1E]">This step is coming next.</p>
+              <p className="mt-2 text-sm text-[#6E6365]">
+                You can keep going — the button will move you forward.
+              </p>
+            </div>
+          )}
         </form>
 
         {/* Bottom-Right Action Button */}
@@ -228,18 +412,17 @@ export default function Birthday() {
           <button
             type="submit"
             form="star-form"
-            disabled={!isStep1Valid}
+            disabled={!canContinue}
             className={`inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-medium transition-all ${
-              isStep1Valid
+              canContinue
                 ? 'bg-[#C81E4C] text-white shadow-sm hover:bg-[#AE1840] cursor-pointer active:scale-[0.99]'
                 : 'bg-[#E5E0DD] text-[#9E9795] cursor-not-allowed'
             }`}
           >
-            <span>Let&apos;s begin</span>
-            <span aria-hidden="true">→</span>
+            <span>{currentStep === 1 ? "Let's begin" : 'Continue'}</span>
+            <span aria-hidden="true">&rarr;</span>
           </button>
         </div>
-
       </main>
     </div>
   );

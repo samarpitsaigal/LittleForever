@@ -51,15 +51,16 @@ const Navbar = () => {
 
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-4 [scrollbar-width:none]">
           {categories.map((category) => (
-            <div
+            <Link
               key={category}
+              to={category === 'Birthday' ? '/birthday' : '/'}
               className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-pink-50 px-3.5 py-2 transition-colors hover:bg-pink-100"
             >
               <CiGift className="text-pink-500" />
               <span className="whitespace-nowrap text-sm font-medium text-pink-700">
                 {category}
               </span>
-            </div>
+            </Link>
           ))}
         </div>
       </div>

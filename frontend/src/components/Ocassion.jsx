@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 const previewImages = [
   'birthdayy.jpeg',
@@ -116,9 +117,10 @@ const Ocassion = () => {
 
         <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {occasions.map((item) => (
-            <article
+            <Link
               key={item.name}
-              className={`group cursor-pointer rounded-2xl bg-[#faf9f5] p-3 shadow-sm transition-all duration-300 ease-out transform-gpu hover:scale-[1.03] hover:shadow-2xl ${item.tilt}`}
+              to={item.name === 'Birthday' ? '/birthday' : '/'}
+              className={`group block cursor-pointer rounded-2xl bg-[#faf9f5] p-3 shadow-sm transition-all duration-300 ease-out transform-gpu hover:scale-[1.03] hover:shadow-2xl ${item.tilt}`}
             >
               <div className="relative overflow-hidden rounded-xl">
                 <img
@@ -141,7 +143,7 @@ const Ocassion = () => {
               <p className="mt-1 text-sm leading-relaxed text-gray-500">
                 {item.description}
               </p>
-            </article>
+            </Link>
           ))}
         </div>
       </section>

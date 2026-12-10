@@ -8,7 +8,7 @@ function App() {
   return (
     <div className="min-h-screen bg-pink-50">
       <Navbar />
-      <main className="w-full max-w-7xl px-5 sm:px-8">
+      <main className="mx-auto w-full max-w-7xl px-5 sm:px-8">
         <Routes>
           <Route path='/' element={<Home />} />
           <Route path='/birthday' element={<Birthday/>} />

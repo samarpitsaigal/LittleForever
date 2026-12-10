@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { FaHeart, FaWhatsapp, FaInstagram } from 'react-icons/fa'
 import { MdEmail } from 'react-icons/md'
 
@@ -33,13 +34,13 @@ const Footer = () => {
 
           <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-300">
             {giftLinks.map((gift) => (
-              <a
+              <Link
                 key={gift}
-                href="#"
+                to={gift === 'Birthday' ? '/birthday' : '/'}
                 className="transition-colors hover:text-pink-400"
               >
                 {gift}
-              </a>
+              </Link>
             ))}
           </nav>
 
