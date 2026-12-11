@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { assetUrl, createGift, unlockGift, uploadPhotos } from '../api/birthday';
 
 const STEPS = [
   { num: '01', label: 'The star' },
@@ -6,6 +9,7 @@ const STEPS = [
   { num: '03', label: 'Balloons' },
   { num: '04', label: 'Photos' },
   { num: '05', label: 'The letter' },
+  { num: '06', label: 'Lock it' },
 ];
 
 const STEP_META = {
@@ -29,6 +33,10 @@ const STEP_META = {
     heading: 'Write the letter',
     sub: 'Say what you really feel',
   },
+  6: {
+    heading: 'Lock the gift',
+    sub: 'Set a secret pass so only they can open it',
+  },
 };
 
 const CAKES = [
@@ -37,6 +45,135 @@ const CAKES = [
   { id: 'vanilla', name: 'Vanilla Sprinkle', emoji: '🧁', note: 'Light, fun & celebratory' },
 ];
 
+const CAKE_PALETTES = {
+  chocolate: {
+    base: '#8A5A34',
+    baseDark: '#6B4225',
+    frosting: '#F1E2D3',
+    accent: '#D9A05B',
+    sprinkle: '#F4C36A',
+  },
+  strawberry: {
+    base: '#F3A9BA',
+    baseDark: '#E3879D',
+    frosting: '#FFF1F4',
+    accent: '#C81E4C',
+    sprinkle: '#E36F8C',
+  },
+  vanilla: {
+    base: '#F3D98C',
+    baseDark: '#E7C468',
+    frosting: '#FFF9EC',
+    accent: '#E0A82E',
+    sprinkle: '#F2C14E',
+  },
+};
+
+function CakeArt({ variant = 'vanilla', className = '', blown = false }) {
+  const palette = CAKE_PALETTES[variant] || CAKE_PALETTES.vanilla;
+  const candleXs = [96, 120, 144];
+  const candleColors = [palette.accent, '#FFFDFB', palette.accent];
+
+  return (
+    <svg viewBox="0 0 240 240" className={className} role="img" aria-label="Birthday cake">
+      <ellipse cx="120" cy="214" rx="98" ry="13" fill="#E3D6D1" />
+      <ellipse cx="120" cy="209" rx="82" ry="10" fill="#F4ECE8" />
+
+      <rect x="42" y="150" width="156" height="54" rx="16" fill={palette.baseDark} />
+      <rect x="42" y="150" width="156" height="20" rx="10" fill={palette.frosting} />
+      {[56, 78, 100, 122, 144, 166, 184].map((x) => (
+        <circle key={`bottom-${x}`} cx={x} cy="168" r="9" fill={palette.frosting} />
+      ))}
+
+      <rect x="56" y="108" width="128" height="48" rx="14" fill={palette.base} />
+      <rect x="56" y="108" width="128" height="18" rx="9" fill={palette.frosting} />
+      {[68, 88, 108, 128, 148, 168].map((x) => (
+        <circle key={`middle-${x}`} cx={x} cy="124" r="8" fill={palette.frosting} />
+      ))}
+
+      <rect x="72" y="72" width="96" height="42" rx="12" fill={palette.baseDark} />
+      <rect x="72" y="72" width="96" height="16" rx="8" fill={palette.frosting} />
+      {[82, 100, 118, 136, 154].map((x) => (
+        <circle key={`top-${x}`} cx={x} cy="86" r="7" fill={palette.frosting} />
+      ))}
+
+      {[
+        [70, 182], [96, 192], [150, 184], [176, 190],
+        [84, 136], [120, 140], [158, 134],
+        [96, 100], [132, 102],
+      ].map(([x, y], i) => (
+        <rect
+          key={`sprinkle-${i}`}
+          x={x}
+          y={y}
+          width="7"
+          height="3"
+          rx="1.5"
+          fill={palette.sprinkle}
+          transform={`rotate(${i % 2 ? 20 : -18} ${x} ${y})`}
+        />
+      ))}
+
+      {candleXs.map((cx, i) => (
+        <g key={`candle-${cx}`}>
+          <rect
+            x={cx - 4}
+            y="46"
+            width="8"
+            height="30"
+            rx="3"
+            fill={candleColors[i]}
+            stroke="#E7D7CF"
+            strokeWidth="0.5"
+          />
+          <line
+            x1={cx}
+            y1="46"
+            x2={cx}
+            y2="41"
+            stroke="#7A5C46"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+          {!blown ? (
+            <>
+              <motion.ellipse
+                cx={cx}
+                cy="35"
+                rx="7"
+                ry="11"
+                fill="#FFD37A"
+                animate={{ opacity: [0.28, 0.5, 0.32] }}
+                transition={{ duration: 1.1 + i * 0.2, repeat: Infinity, ease: 'easeInOut' }}
+              />
+              <motion.ellipse
+                cx={cx}
+                cy="34"
+                rx="3.6"
+                ry="6.5"
+                fill="#FFB347"
+                animate={{ ry: [6, 7.6, 5.4, 7, 6], opacity: [1, 0.85, 1, 0.9, 1] }}
+                transition={{ duration: 0.9 + i * 0.12, repeat: Infinity, ease: 'easeInOut' }}
+              />
+              <ellipse cx={cx} cy="35" rx="1.6" ry="3" fill="#FFF3C4" />
+            </>
+          ) : (
+            <motion.circle
+              cx={cx}
+              cy="36"
+              r="3.5"
+              fill="#D6CCC7"
+              initial={{ opacity: 0.85, cy: 36 }}
+              animate={{ opacity: 0, cy: 20 }}
+              transition={{ duration: 1.2, delay: i * 0.08, ease: 'easeOut' }}
+            />
+          )}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 const SUGGESTIONS = [
   'You make every day brighter',
   'Stay awesome, always',
@@ -44,6 +181,11 @@ const SUGGESTIONS = [
   'Cheers to your best year',
   'Forever grateful for you',
   'Keep shining, birthday star',
+];
+
+const LETTER_SUGGESTIONS = [
+  `Happy Birthday! 🎉 Today is all about you and the joy you bring into everyone's life. May this year be filled with laughter, love, and countless beautiful moments. Thank you for being the amazing person you are — I'm so lucky to have you. Here's to making more memories together!`,
+  `Wishing you the happiest of birthdays! 🎂 You deserve every bit of happiness, success, and love in the world. Thank you for all the smiles, the endless support, and the moments we'll treasure forever. May your year ahead be as wonderful as you are. Cheers to you!`,
 ];
 
 function BalloonIcon({ className }) {
@@ -66,6 +208,1068 @@ function BalloonIcon({ className }) {
   );
 }
 
+function LockIcon({ className }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect x="4" y="10" width="16" height="11" rx="2.5" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+      <circle cx="12" cy="15.5" r="1.4" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function Confetti() {
+  const [pieces] = useState(() =>
+    Array.from({ length: 42 }).map((_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      delay: Math.random() * 3,
+      duration: 4 + Math.random() * 3,
+      size: 6 + Math.random() * 8,
+      color: ['#C81E4C', '#D98A4E', '#D97A8A', '#F3C9D4', '#8E4B6B', '#FFD166'][i % 6],
+      round: Math.random() > 0.5,
+      rotate: Math.random() * 360,
+    }))
+  );
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+      {pieces.map((p) => (
+        <motion.span
+          key={p.id}
+          className="absolute top-0"
+          style={{
+            left: `${p.left}%`,
+            width: p.size,
+            height: p.size,
+            backgroundColor: p.color,
+            borderRadius: p.round ? '9999px' : '2px',
+          }}
+          initial={{ y: '-10vh', rotate: p.rotate, opacity: 0 }}
+          animate={{ y: '110vh', rotate: p.rotate + 720, opacity: [0, 1, 1, 0] }}
+          transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, ease: 'linear' }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function LockedGate({ theirName, hint, pinLength, error, shake, value, onChange, onSubmit, isLoading }) {
+  return (
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] px-6 py-16">
+      <div className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full bg-[#F3C9D4]/60 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-[#F7D9B8]/50 blur-3xl" />
+
+      <div
+        className={`relative w-full max-w-md rounded-3xl border border-white/70 bg-white/80 p-8 text-center shadow-xl backdrop-blur-sm sm:p-10 ${
+          shake ? 'animate-shake' : 'animate-fade-up'
+        }`}
+      >
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#FBE8ED] text-[#C81E4C]">
+          <LockIcon className="animate-heartbeat h-9 w-9" />
+        </div>
+
+        <h1 className="mt-6 font-serif text-3xl font-bold tracking-tight text-[#1E1E1E]">
+          A gift is locked for you
+        </h1>
+        <p className="mt-2.5 text-sm text-[#6E6365]">
+          Hi <span className="font-semibold text-[#A61731]">{theirName || 'star'}</span> — enter
+          the secret pass to unwrap your surprise.
+        </p>
+
+        <form onSubmit={onSubmit} className="mt-7">
+          <input
+            inputMode="numeric"
+            autoFocus
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            maxLength={pinLength}
+            placeholder="Enter your pass"
+            aria-label="Secret pass"
+            className="w-full rounded-xl border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-center text-xl font-semibold tracking-[0.5em] text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
+          />
+
+          {hint && (
+            <p className="mt-3 text-xs text-[#8E8583]">
+              Hint: <span className="font-medium text-[#6E6365]">{hint}</span>
+            </p>
+          )}
+          {error && (
+            <p className="mt-3 text-sm font-medium text-[#C81E4C]" role="alert">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={isLoading || value.length !== pinLength}
+            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#C81E4C] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#AE1840] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#E5E0DD] disabled:text-[#9E9795]"
+          >
+            {isLoading ? 'Unlocking…' : 'Unlock the gift'}
+            {!isLoading && <span aria-hidden="true">🔓</span>}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+const DECOR = [
+  { emoji: '🎈', left: '5%', top: '14%', size: 40, dur: 7, delay: 0, rot: 10 },
+  { emoji: '🎈', left: '90%', top: '22%', size: 32, dur: 6, delay: 1.2, rot: -12 },
+  { emoji: '✨', left: '12%', top: '72%', size: 26, dur: 5, delay: 0.6, rot: 14 },
+  { emoji: '🎉', left: '86%', top: '68%', size: 34, dur: 8, delay: 0.3, rot: -8 },
+  { emoji: '💗', left: '20%', top: '38%', size: 24, dur: 6.5, delay: 1.6, rot: 8 },
+  { emoji: '✨', left: '78%', top: '42%', size: 22, dur: 7.5, delay: 0.9, rot: -10 },
+];
+
+const sceneAnimations = {
+  intro: {
+    enter: { opacity: 0, y: 60, scale: 0.92 },
+    center: {
+      opacity: 1,
+      y: 0,
+      scale: 1,
+      transition: {
+        duration: 0.6,
+        ease: [0.22, 1, 0.36, 1],
+        when: 'beforeChildren',
+        staggerChildren: 0.11,
+        delayChildren: 0.05,
+      },
+    },
+    exit: { opacity: 0, y: -50, scale: 0.95, transition: { duration: 0.3 } },
+  },
+  cake: {
+    enter: { opacity: 0, scale: 0.6, rotate: -10 },
+    center: {
+      opacity: 1,
+      scale: 1,
+      rotate: 0,
+      transition: {
+        type: 'spring',
+        stiffness: 130,
+        damping: 13,
+        when: 'beforeChildren',
+        staggerChildren: 0.1,
+        delayChildren: 0.05,
+      },
+    },
+    exit: { opacity: 0, scale: 1.2, rotate: 6, transition: { duration: 0.32 } },
+  },
+  balloons: {
+    enter: { opacity: 0, y: 50 },
+    center: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: 0.5,
+        ease: [0.22, 1, 0.36, 1],
+        when: 'beforeChildren',
+        staggerChildren: 0.1,
+      },
+    },
+    exit: { opacity: 0, y: -40, transition: { duration: 0.3 } },
+  },
+  photos: {
+    enter: { opacity: 0, x: 120, rotate: 8 },
+    center: {
+      opacity: 1,
+      x: 0,
+      rotate: 0,
+      transition: {
+        type: 'spring',
+        stiffness: 90,
+        damping: 15,
+        when: 'beforeChildren',
+        staggerChildren: 0.09,
+        delayChildren: 0.05,
+      },
+    },
+    exit: { opacity: 0, x: -120, rotate: -8, transition: { duration: 0.3 } },
+  },
+  letter: {
+    enter: { opacity: 0, y: 60, rotateX: -30, transformPerspective: 1000 },
+    center: {
+      opacity: 1,
+      y: 0,
+      rotateX: 0,
+      transformPerspective: 1000,
+      transition: {
+        duration: 0.6,
+        ease: [0.22, 1, 0.36, 1],
+        when: 'beforeChildren',
+        staggerChildren: 0.12,
+      },
+    },
+    exit: {
+      opacity: 0,
+      y: -40,
+      rotateX: 20,
+      transformPerspective: 1000,
+      transition: { duration: 0.32 },
+    },
+  },
+  finale: {
+    enter: { opacity: 0, scale: 0.8, y: 30 },
+    center: {
+      opacity: 1,
+      scale: 1,
+      y: 0,
+      transition: {
+        type: 'spring',
+        stiffness: 140,
+        damping: 12,
+        when: 'beforeChildren',
+        staggerChildren: 0.12,
+        delayChildren: 0.05,
+      },
+    },
+    exit: { opacity: 0, scale: 1.1, transition: { duration: 0.3 } },
+  },
+};
+
+const childVariants = {
+  enter: { opacity: 0, y: 22 },
+  center: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+  },
+  exit: { opacity: 0, y: -14, transition: { duration: 0.2 } },
+};
+
+function BalloonScene({ messages }) {
+  const [popped, setPopped] = useState(() => messages.map(() => false));
+  const [active, setActive] = useState(null);
+
+  const pop = (index) => {
+    setPopped((prev) => prev.map((p, i) => (i === index ? true : p)));
+    setActive(index);
+  };
+
+  return (
+    <>
+      <motion.p
+        variants={childVariants}
+        className="text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
+      >
+        Balloon wishes
+      </motion.p>
+      <motion.h2
+        variants={childVariants}
+        className="mt-4 font-serif text-3xl font-bold text-[#1E1E1E] sm:text-4xl"
+      >
+        Tap a balloon to pop it
+      </motion.h2>
+
+      <div className="mx-auto mt-8 flex min-h-[170px] max-w-lg flex-wrap items-end justify-center gap-x-6 gap-y-2">
+        {messages.map((msg, i) => {
+          const isPopped = popped[i];
+          return (
+            <motion.button
+              key={i}
+              type="button"
+              variants={childVariants}
+              onClick={() => pop(i)}
+              disabled={isPopped}
+              aria-label={`Pop balloon ${i + 1}`}
+              className="relative flex flex-col items-center disabled:cursor-default"
+            >
+              <span className="relative flex h-20 w-16 items-center justify-center">
+                {isPopped && (
+                  <motion.span
+                    className="absolute inset-0 rounded-full border-2 border-[#C81E4C]"
+                    initial={{ scale: 0.4, opacity: 0.9 }}
+                    animate={{ scale: 1.9, opacity: 0 }}
+                    transition={{ duration: 0.55, ease: 'easeOut' }}
+                  />
+                )}
+                <motion.span
+                  className="text-5xl sm:text-6xl"
+                  animate={
+                    isPopped
+                      ? { scale: [1, 1.4, 0], opacity: [1, 1, 0], rotate: [0, -8, 10] }
+                      : { y: [0, -7, 0] }
+                  }
+                  transition={
+                    isPopped
+                      ? { duration: 0.42, ease: 'easeOut' }
+                      : {
+                          duration: 2.4 + (i % 3) * 0.4,
+                          repeat: Infinity,
+                          ease: 'easeInOut',
+                          delay: i * 0.15,
+                        }
+                  }
+                >
+                  🎈
+                </motion.span>
+              </span>
+              <span className="mt-1 h-4 w-px bg-[#C9B3B8]" />
+            </motion.button>
+          );
+        })}
+      </div>
+
+      <div className="mx-auto mt-2 min-h-[76px] max-w-md">
+        <AnimatePresence mode="wait">
+          {active !== null ? (
+            <motion.div
+              key={active}
+              initial={{ opacity: 0, y: 16, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-start gap-3 rounded-2xl border border-white/70 bg-white/90 px-5 py-4 text-left shadow-md"
+            >
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FBE8ED] text-[#C81E4C]">
+                <BalloonIcon className="h-5 w-5" />
+              </span>
+              <span className="text-sm leading-relaxed text-[#3A3436]">{messages[active]}</span>
+            </motion.div>
+          ) : (
+            <motion.p
+              key="hint"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="text-sm text-[#8E8583]"
+            >
+              Tap any balloon 🎈
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
+    </>
+  );
+}
+
+function CakeScene({ cake }) {
+  const [blown, setBlown] = useState(false);
+
+  return (
+    <>
+      <motion.p
+        variants={childVariants}
+        className="text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
+      >
+        Make a wish
+      </motion.p>
+
+      <motion.div variants={childVariants} className="relative mt-6 flex justify-center">
+        <motion.div
+          animate={{ y: [0, -7, 0] }}
+          transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
+          className="drop-shadow-[0_18px_24px_rgba(200,30,76,0.18)]"
+        >
+          <CakeArt variant={cake?.id} className="h-56 w-56 sm:h-64 sm:w-64" blown={blown} />
+        </motion.div>
+
+        {[
+          [-112, -72],
+          [104, -84],
+          [-96, 54],
+          [112, 42],
+          [0, -120],
+        ].map(([x, y], i) => (
+          <motion.span
+            key={i}
+            className="pointer-events-none absolute left-1/2 top-1/2 text-lg"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 1, 0], scale: [0.5, 1.15, 0.5] }}
+            transition={{
+              duration: 2.4 + (i % 3) * 0.5,
+              repeat: Infinity,
+              delay: i * 0.4,
+              ease: 'easeInOut',
+            }}
+            style={{ x, y }}
+            aria-hidden="true"
+          >
+            ✨
+          </motion.span>
+        ))}
+      </motion.div>
+
+      <motion.h2
+        variants={childVariants}
+        className="mt-6 font-serif text-4xl font-bold tracking-tight text-[#1E1E1E] sm:text-5xl"
+      >
+        {cake?.name || 'Birthday Cake'}
+      </motion.h2>
+
+      {cake?.note && (
+        <motion.p variants={childVariants} className="mt-3 text-base text-[#6E6365]">
+          {cake.note}
+        </motion.p>
+      )}
+
+      <motion.div variants={childVariants} className="mt-6">
+        <button
+          type="button"
+          onClick={() => setBlown((b) => !b)}
+          className="inline-flex items-center gap-2 rounded-full border border-[#E7B8C5] bg-white/80 px-5 py-2.5 text-sm font-semibold text-[#A61731] shadow-sm backdrop-blur-sm transition-all hover:bg-white active:scale-95"
+        >
+          {blown ? 'Relight the candles 🕯️' : 'Blow the candles 🎂'}
+        </button>
+      </motion.div>
+
+      {blown && (
+        <motion.p
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mt-3 text-sm font-medium text-[#A61731]"
+        >
+          Wish made — may it come true ✨
+        </motion.p>
+      )}
+    </>
+  );
+}
+
+function photoSrc(photo) {
+  if (!photo) return '';
+  if (photo.url) return assetUrl(photo.url);
+  if (photo.filename) return assetUrl(`/uploads/${photo.filename}`);
+  return '';
+}
+
+function PhotoScene({ photos }) {
+  const [active, setActive] = useState(null);
+
+  return (
+    <>
+      <motion.p
+        variants={childVariants}
+        className="text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
+      >
+        Our memories
+      </motion.p>
+      <motion.h2
+        variants={childVariants}
+        className="mt-4 font-serif text-3xl font-bold text-[#1E1E1E] sm:text-4xl"
+      >
+        Moments we treasure
+      </motion.h2>
+
+      <div
+        className={`mx-auto mt-8 grid max-w-lg gap-3 ${
+          photos.length === 1 ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'
+        }`}
+      >
+        {photos.map((photo, i) => (
+          <motion.button
+            key={photo.id || photo.filename || photo.url || i}
+            type="button"
+            variants={childVariants}
+            onClick={() => setActive(i)}
+            whileHover={{ scale: 1.04, rotate: i % 2 ? 1.5 : -1.5 }}
+            className={`group relative overflow-hidden rounded-2xl border-4 border-white bg-[#F5F1EE] shadow-md ${
+              photos.length === 1 ? 'mx-auto aspect-square w-full max-w-sm' : 'aspect-square'
+            }`}
+          >
+            <img
+              src={photoSrc(photo)}
+              alt={photo.name || `Memory ${i + 1}`}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent p-2 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+              Tap to view
+            </span>
+          </motion.button>
+        ))}
+      </div>
+
+      {createPortal(
+        <AnimatePresence>
+          {active !== null && photos[active] && (
+            <motion.div
+              className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setActive(null)}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Photo preview"
+            >
+              <motion.img
+                src={photoSrc(photos[active])}
+                alt={photos[active]?.name || 'Memory'}
+                className="block h-auto max-h-[88vh] w-auto max-w-[90vw] rounded-2xl object-contain shadow-2xl sm:max-w-3xl"
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.95, opacity: 0 }}
+                onClick={(event) => event.stopPropagation()}
+              />
+              <button
+                type="button"
+                onClick={() => setActive(null)}
+                aria-label="Close photo preview"
+                className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-xl font-medium text-[#1E1E1E] shadow-lg"
+              >
+                ×
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
+    </>
+  );
+}
+
+function FloatingDecor() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+      {DECOR.map((d, i) => (
+        <motion.span
+          key={i}
+          className="absolute select-none opacity-30"
+          style={{ left: d.left, top: d.top, fontSize: d.size }}
+          animate={{ y: [0, -18, 0], rotate: [0, d.rot, 0] }}
+          transition={{ duration: d.dur, delay: d.delay, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          {d.emoji}
+        </motion.span>
+      ))}
+    </div>
+  );
+}
+
+const NOTE_FREQ = {
+  C3: 130.81,
+  F3: 174.61,
+  G3: 196.0,
+  A3: 220.0,
+  B3: 246.94,
+  C4: 261.63,
+  D4: 293.66,
+  E4: 329.63,
+  F4: 349.23,
+  G4: 392.0,
+  A4: 440.0,
+  B4: 493.88,
+  C5: 523.25,
+  D5: 587.33,
+  E5: 659.25,
+  F5: 698.46,
+  G5: 783.99,
+};
+
+// A warm music-box rendition of "Happy Birthday" with soft pad chords underneath
+const MELODY = [
+  ['G4', 0.5], ['G4', 0.5], ['A4', 1], ['G4', 1], ['C5', 1], ['B4', 2],
+  ['G4', 0.5], ['G4', 0.5], ['A4', 1], ['G4', 1], ['D5', 1], ['C5', 2],
+  ['G4', 0.5], ['G4', 0.5], ['G5', 1], ['E5', 1], ['C5', 1], ['B4', 1], ['A4', 2],
+  ['F5', 0.5], ['F5', 0.5], ['E5', 1], ['C5', 1], ['D5', 1], ['C5', 2],
+];
+
+const PHRASE_CHORDS = [
+  { atBeat: 0, bass: 'C3', pad: ['C4', 'E4', 'G4'], lenBeats: 6 },
+  { atBeat: 6, bass: 'G3', pad: ['B3', 'D4', 'G4'], lenBeats: 6 },
+  { atBeat: 12, bass: 'A3', pad: ['C4', 'E4', 'A4'], lenBeats: 7 },
+  { atBeat: 19, bass: 'F3', pad: ['F4', 'A4', 'C5'], lenBeats: 3 },
+  { atBeat: 22, bass: 'C3', pad: ['C4', 'E4', 'G4'], lenBeats: 3 },
+];
+
+const BEAT_SECONDS = 0.42;
+
+function playVoice(ctx, freq, startAt, duration, destination, options = {}) {
+  const {
+    type = 'sine',
+    peak = 0.12,
+    attack = 0.03,
+    release = 0.25,
+  } = options;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+
+  osc.type = type;
+  osc.frequency.value = freq;
+
+  filter.type = 'lowpass';
+  filter.frequency.value = 2600;
+
+  const safePeak = Math.max(0.0002, peak);
+  gain.gain.setValueAtTime(0.0001, startAt);
+  gain.gain.exponentialRampToValueAtTime(safePeak, startAt + Math.max(0.005, attack));
+  gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration + release);
+
+  osc.connect(gain);
+  gain.connect(filter);
+  filter.connect(destination);
+
+  osc.start(startAt);
+  osc.stop(startAt + duration + release + 0.05);
+}
+
+function scheduleMusic(ctx, startAt, destination) {
+  let cursor = startAt;
+  let totalBeats = 0;
+
+  for (const [name, beats] of MELODY) {
+    const duration = beats * BEAT_SECONDS;
+    playVoice(ctx, NOTE_FREQ[name], cursor, duration * 0.92, destination, {
+      type: 'sine',
+      peak: 0.17,
+      attack: 0.02,
+      release: 0.24,
+    });
+    cursor += duration;
+    totalBeats += beats;
+  }
+
+  for (const chord of PHRASE_CHORDS) {
+    const chordStart = startAt + chord.atBeat * BEAT_SECONDS;
+    const chordDuration = chord.lenBeats * BEAT_SECONDS;
+
+    playVoice(ctx, NOTE_FREQ[chord.bass], chordStart, chordDuration * 0.88, destination, {
+      type: 'sine',
+      peak: 0.1,
+      attack: 0.05,
+      release: 0.5,
+    });
+
+    for (const padNote of chord.pad) {
+      playVoice(ctx, NOTE_FREQ[padNote], chordStart, chordDuration * 0.9, destination, {
+        type: 'triangle',
+        peak: 0.035,
+        attack: 0.45,
+        release: 0.6,
+      });
+    }
+  }
+
+  return startAt + totalBeats * BEAT_SECONDS;
+}
+
+function MusicPlayer() {
+  const ctxRef = useRef(null);
+  const masterRef = useRef(null);
+  const timerRef = useRef(null);
+  const [playing, setPlaying] = useState(false);
+
+  const start = useCallback(() => {
+    if (!ctxRef.current) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const master = ctx.createGain();
+      master.gain.value = 0.6;
+      master.connect(ctx.destination);
+
+      const delay = ctx.createDelay(1);
+      delay.delayTime.value = 0.28;
+      const feedback = ctx.createGain();
+      feedback.gain.value = 0.26;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.18;
+      master.connect(delay);
+      delay.connect(feedback);
+      feedback.connect(delay);
+      delay.connect(wet);
+      wet.connect(ctx.destination);
+
+      ctxRef.current = ctx;
+      masterRef.current = master;
+    }
+
+    const ctx = ctxRef.current;
+    ctx.resume().catch(() => {});
+    setPlaying(true);
+
+    if (!timerRef.current) {
+      const loop = () => {
+        const currentCtx = ctxRef.current;
+        const master = masterRef.current;
+        if (!currentCtx || !master) return;
+
+        if (currentCtx.state !== 'running') {
+          timerRef.current = window.setTimeout(loop, 400);
+          return;
+        }
+
+        const startAt = currentCtx.currentTime + 0.15;
+        const endAt = scheduleMusic(currentCtx, startAt, master);
+        const ms = Math.max(1500, (endAt - currentCtx.currentTime - 0.5) * 1000);
+        timerRef.current = window.setTimeout(loop, ms);
+      };
+      loop();
+    }
+  }, []);
+
+  const stop = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+
+    const ctx = ctxRef.current;
+    const master = masterRef.current;
+
+    if (ctx && master) {
+      const now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setValueAtTime(master.gain.value, now);
+      master.gain.linearRampToValueAtTime(0.0001, now + 0.4);
+      window.setTimeout(() => {
+        ctx.close().catch(() => {});
+      }, 450);
+    }
+
+    ctxRef.current = null;
+    masterRef.current = null;
+    setPlaying(false);
+  }, []);
+
+  const toggle = () => {
+    const running = ctxRef.current?.state === 'running';
+    if (playing && running) {
+      stop();
+    } else {
+      start();
+    }
+  };
+
+  useEffect(() => {
+    start();
+
+    const wake = () => {
+      const ctx = ctxRef.current;
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+    };
+    window.addEventListener('pointerdown', wake);
+    window.addEventListener('keydown', wake);
+    return () => {
+      window.removeEventListener('pointerdown', wake);
+      window.removeEventListener('keydown', wake);
+    };
+  }, [start]);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      if (ctxRef.current) ctxRef.current.close().catch(() => {});
+    },
+    []
+  );
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={playing}
+      aria-label={playing ? 'Pause background music' : 'Play background music'}
+      className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/85 px-4 py-2.5 text-xs font-semibold text-[#A61731] shadow-lg backdrop-blur-sm transition-all hover:bg-white active:scale-95"
+    >
+      <span className="flex h-4 w-4 items-center justify-center" aria-hidden="true">
+        {playing ? (
+          <span className="flex items-end gap-[2px]">
+            {[0.4, 1, 0.6].map((h, i) => (
+              <motion.span
+                key={i}
+                className="w-[2px] origin-bottom rounded-full bg-[#C81E4C]"
+                style={{ height: 6 + h * 8 }}
+                animate={{ scaleY: [0.35, 1, 0.55] }}
+                transition={{
+                  duration: 0.8,
+                  repeat: Infinity,
+                  delay: i * 0.15,
+                  ease: 'easeInOut',
+                }}
+              />
+            ))}
+          </span>
+        ) : (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-4 w-4"
+          >
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        )}
+      </span>
+      {playing ? 'Music on' : 'Music off'}
+    </button>
+  );
+}
+
+function GiftReveal({ data }) {
+  const { theirName, yourName, turningAge, cake, balloons, photos, letter } = data;
+  const filledBalloons = balloons.filter((m) => m.trim().length > 0);
+
+  const scenes = [
+    { id: 'intro' },
+    ...(cake ? [{ id: 'cake' }] : []),
+    ...(filledBalloons.length ? [{ id: 'balloons' }] : []),
+    ...(photos.length ? [{ id: 'photos' }] : []),
+    ...(letter ? [{ id: 'letter' }] : []),
+    { id: 'finale' },
+  ];
+
+  const sceneCount = scenes.length;
+  const [index, setIndex] = useState(0);
+
+  const goNext = useCallback(() => {
+    setIndex((i) => Math.min(i + 1, sceneCount - 1));
+  }, [sceneCount]);
+
+  const goPrev = useCallback(() => {
+    setIndex((i) => Math.max(i - 1, 0));
+  }, []);
+
+  const goTo = (target) => {
+    if (target === index) return;
+    setIndex(target);
+  };
+
+  const replay = () => {
+    setIndex(0);
+  };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        goNext();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goPrev();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [goNext, goPrev]);
+
+  const current = scenes[index];
+  const isLast = index === sceneCount - 1;
+
+  const nextLabel = isLast
+    ? 'Watch again'
+    : current.id === 'intro'
+      ? 'Open your gift'
+      : current.id === 'letter'
+        ? 'One last thing'
+        : 'Continue';
+
+  const renderScene = () => {
+    switch (current.id) {
+      case 'intro':
+        return (
+          <>
+            <motion.p
+              variants={childVariants}
+              className="text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
+            >
+              A little surprise for you
+            </motion.p>
+            <motion.div variants={childVariants} className="mt-6 flex justify-center">
+              <motion.span
+                className="text-6xl"
+                animate={{ y: [0, -10, 0], rotate: [0, -4, 4, 0] }}
+                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                🎁
+              </motion.span>
+            </motion.div>
+            <motion.h1
+              variants={childVariants}
+              className="mt-6 font-serif text-5xl font-bold leading-[1.05] tracking-tight text-[#A61731] sm:text-7xl"
+            >
+              Happy Birthday,
+              <br />
+              {theirName || 'Star'}!
+            </motion.h1>
+            {turningAge && (
+              <motion.p variants={childVariants} className="mt-4 text-base text-[#6E6365]">
+                Cheers to turning{' '}
+                <span className="font-semibold text-[#A61731]">{turningAge}</span> 🎉
+              </motion.p>
+            )}
+            <motion.p
+              variants={childVariants}
+              className="mx-auto mt-6 max-w-md text-sm leading-relaxed text-[#6E6365]"
+            >
+              Someone made this just for you. Sit back and tap through — one little surprise at a
+              time.
+            </motion.p>
+          </>
+        );
+
+      case 'cake':
+        return <CakeScene cake={cake} />;
+
+      case 'balloons':
+        return <BalloonScene messages={filledBalloons} />;
+
+      case 'photos':
+        return <PhotoScene photos={photos} />;
+
+      case 'letter':
+        return (
+          <>
+            <motion.p
+              variants={childVariants}
+              className="text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
+            >
+              The letter
+            </motion.p>
+            <motion.div
+              variants={childVariants}
+              className="mx-auto mt-6 max-w-xl rounded-3xl border border-[#EFDCE0] bg-white/90 p-7 text-left shadow-lg sm:p-9"
+            >
+              <p className="whitespace-pre-wrap font-serif text-base leading-relaxed text-[#3A3436] sm:text-lg">
+                {letter}
+              </p>
+              {yourName && (
+                <motion.p
+                  variants={childVariants}
+                  className="mt-6 text-right font-serif text-xl italic text-[#A61731]"
+                >
+                  — {yourName}
+                </motion.p>
+              )}
+            </motion.div>
+          </>
+        );
+
+      case 'finale':
+      default:
+        return (
+          <>
+            <motion.div variants={childVariants} className="flex justify-center">
+              <motion.span
+                className="text-7xl"
+                animate={{ scale: [1, 1.15, 1] }}
+                transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                💖
+              </motion.span>
+            </motion.div>
+            <motion.h2
+              variants={childVariants}
+              className="mt-6 font-serif text-4xl font-bold tracking-tight text-[#A61731] sm:text-5xl"
+            >
+              Hope this made you smile
+            </motion.h2>
+            <motion.p variants={childVariants} className="mt-4 text-base text-[#6E6365]">
+              Happy Birthday, {theirName || 'star'} — here&apos;s to an amazing year ahead.
+            </motion.p>
+            {yourName && (
+              <motion.p
+                variants={childVariants}
+                className="mt-8 font-serif text-2xl italic text-[#1E1E1E]"
+              >
+                With love, {yourName}
+              </motion.p>
+            )}
+            <motion.p
+              variants={childVariants}
+              className="mt-10 text-xs uppercase tracking-[0.3em] text-[#B5A9AB]"
+            >
+              Made with love
+            </motion.p>
+          </>
+        );
+    }
+  };
+
+  return (
+    <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5]">
+      <Confetti />
+      <FloatingDecor />
+      <MusicPlayer />
+
+      {/* Progress dots */}
+      <div className="relative z-10 mx-auto flex w-full max-w-3xl items-center justify-center gap-2 px-6 pt-8">
+        {scenes.map((s, i) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => goTo(i)}
+            aria-label={`Go to scene ${i + 1} of ${sceneCount}`}
+            aria-current={i === index ? 'step' : undefined}
+            className="group py-2"
+          >
+            <span
+              className={`block h-1.5 rounded-full transition-all duration-300 ${
+                i === index
+                  ? 'w-8 bg-[#C81E4C]'
+                  : i < index
+                    ? 'w-4 bg-[#D97A8A]'
+                    : 'w-4 bg-[#E7C9D0] group-hover:bg-[#D97A8A]'
+              }`}
+            />
+          </button>
+        ))}
+      </div>
+
+      {/* Scene stage */}
+      <div className="relative z-10 flex flex-1 items-center justify-center px-6 py-6">
+        <div className="w-full max-w-2xl">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={current.id}
+              variants={sceneAnimations[current.id] || sceneAnimations.intro}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              className="text-center"
+            >
+              {renderScene()}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* Controls */}
+      <div className="relative z-10 mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-6 pb-10">
+        <button
+          type="button"
+          onClick={goPrev}
+          disabled={index === 0}
+          className="inline-flex items-center gap-2 rounded-xl border border-[#E8DFDC] bg-white/70 px-5 py-3 text-sm font-medium text-[#6E6365] backdrop-blur-sm transition-all hover:border-[#E7B8C5] hover:text-[#A61731] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <span aria-hidden="true">←</span>
+          Back
+        </button>
+
+        <button
+          type="button"
+          onClick={isLast ? replay : goNext}
+          className="inline-flex items-center gap-2 rounded-xl bg-[#C81E4C] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#AE1840] active:scale-[0.99]"
+        >
+          {nextLabel}
+          <span aria-hidden="true">{isLast ? '↻' : '→'}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function Birthday() {
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState({
@@ -73,20 +1277,39 @@ export default function Birthday() {
     yourName: '',
     turningAge: '',
     balloonMessages: ['', '', '', '', ''],
+    letter: '',
   });
   const [selectedCake, setSelectedCake] = useState('');
+  const [photos, setPhotos] = useState([]);
   const [suggestionWarning, setSuggestionWarning] = useState('');
+  const [pin, setPin] = useState('');
+  const [pinLength, setPinLength] = useState(4);
+  const [pinHint, setPinHint] = useState('');
+  const [giftLocked, setGiftLocked] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const [enteredPin, setEnteredPin] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [shake, setShake] = useState(false);
+  const [slug, setSlug] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
+  const [isUnlocking, setIsUnlocking] = useState(false);
+  const [revealedData, setRevealedData] = useState(null);
 
   const isStep1Valid =
     formData.theirName.trim().length > 0 && formData.yourName.trim().length > 0;
   const isStep2Valid = selectedCake !== '';
   const isStep3Valid = formData.balloonMessages.some((m) => m.trim().length > 0);
+  const isStep5Valid = formData.letter.trim().length > 0;
+  const isStep6Valid = pin.length === pinLength;
 
   const canContinue =
     (currentStep === 1 && isStep1Valid) ||
     (currentStep === 2 && isStep2Valid) ||
     (currentStep === 3 && isStep3Valid) ||
-    currentStep > 3;
+    currentStep === 4 ||
+    (currentStep === 5 && isStep5Valid) ||
+    (currentStep === 6 && isStep6Valid);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -116,13 +1339,145 @@ export default function Birthday() {
     });
   };
 
-  const handleNext = (e) => {
+  const handlePhotoAdd = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const remaining = 5 - photos.length;
+    const next = files.slice(0, Math.max(remaining, 0)).map((file) => ({
+      id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`,
+      name: file.name,
+      url: URL.createObjectURL(file),
+      file,
+    }));
+    setPhotos((prev) => [...prev, ...next]);
+    e.target.value = '';
+  };
+
+  const handlePhotoRemove = (id) => {
+    setPhotos((prev) => {
+      const target = prev.find((p) => p.id === id);
+      if (target) URL.revokeObjectURL(target.url);
+      return prev.filter((p) => p.id !== id);
+    });
+  };
+
+  const handlePinChange = (value) => {
+    setPin(value.replace(/\D/g, '').slice(0, pinLength));
+  };
+
+  const handlePinLengthChange = (len) => {
+    setPinLength(len);
+    setPin((prev) => prev.slice(0, len));
+  };
+
+  const handleEnteredPinChange = (value) => {
+    setPinError('');
+    setEnteredPin(value.replace(/\D/g, '').slice(0, pinLength));
+  };
+
+  const handleUnlock = async (e) => {
     e.preventDefault();
-    if (!canContinue) return;
-    setCurrentStep((prev) => Math.min(prev + 1, 5));
+    if (!slug) {
+      setPinError('This gift could not be found. Please create it again.');
+      return;
+    }
+    setIsUnlocking(true);
+    try {
+      const gift = await unlockGift(slug, enteredPin);
+      setRevealedData(gift);
+      setPinError('');
+      setUnlocked(true);
+    } catch (err) {
+      setPinError(err.message || 'Oops! That pass is not right. Please try again.');
+      setShake(true);
+      window.setTimeout(() => setShake(false), 500);
+    } finally {
+      setIsUnlocking(false);
+    }
+  };
+
+  const lockGift = async () => {
+    setIsCreating(true);
+    setCreateError('');
+    try {
+      let uploadedPhotos = [];
+      if (photos.length) {
+        uploadedPhotos = await uploadPhotos(photos.map((p) => p.file));
+      }
+
+      const gift = await createGift({
+        recipientName: formData.theirName,
+        senderName: formData.yourName,
+        turningAge: formData.turningAge ? Number(formData.turningAge) : null,
+        cake: CAKES.find((c) => c.id === selectedCake),
+        balloons: formData.balloonMessages,
+        photos: uploadedPhotos,
+        letter: formData.letter,
+        pin,
+        pinLength,
+        pinHint,
+      });
+
+      setSlug(gift.slug);
+      setGiftLocked(true);
+    } catch (err) {
+      setCreateError(err.message || 'Could not lock the gift. Please try again.');
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleNext = async (e) => {
+    e.preventDefault();
+    if (!canContinue || isCreating) return;
+    if (currentStep === 6) {
+      await lockGift();
+      return;
+    }
+    setCurrentStep((prev) => Math.min(prev + 1, 6));
   };
 
   const meta = STEP_META[currentStep] || STEP_META[1];
+
+  if (giftLocked && !unlocked) {
+    return (
+      <LockedGate
+        theirName={formData.theirName}
+        hint={pinHint}
+        pinLength={pinLength}
+        error={pinError}
+        shake={shake}
+        value={enteredPin}
+        onChange={handleEnteredPinChange}
+        onSubmit={handleUnlock}
+        isLoading={isUnlocking}
+      />
+    );
+  }
+
+  if (giftLocked && unlocked) {
+    const data = revealedData
+      ? {
+          theirName: revealedData.recipientName,
+          yourName: revealedData.senderName,
+          turningAge: revealedData.turningAge,
+          cake: revealedData.cake,
+          balloons: revealedData.balloons || [],
+          photos: revealedData.photos || [],
+          letter: revealedData.letter,
+        }
+      : {
+          theirName: formData.theirName,
+          yourName: formData.yourName,
+          turningAge: formData.turningAge,
+          cake: CAKES.find((c) => c.id === selectedCake),
+          balloons: formData.balloonMessages,
+          photos,
+          letter: formData.letter,
+        };
+
+    return <GiftReveal data={data} />;
+  }
 
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#FAF7F5] text-[#1E1E1E]">
@@ -203,7 +1558,7 @@ export default function Birthday() {
             <span className="font-serif text-7xl sm:text-8xl font-bold tracking-tight text-[#A61731] leading-none">
               {String(currentStep).padStart(2, '0')}
             </span>
-            <span className="text-sm font-medium text-[#8C7B7E]">/ 05</span>
+            <span className="text-sm font-medium text-[#8C7B7E]">/ 06</span>
           </div>
 
           {/* Step Heading */}
@@ -327,8 +1682,8 @@ export default function Birthday() {
                           : 'border-[#E8E1DD] bg-white hover:-translate-y-1 hover:border-[#E7B8C5] hover:shadow-sm'
                       }`}
                     >
-                      <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-[#FAF1F3] text-5xl">
-                        <span aria-hidden="true">{cake.emoji}</span>
+                      <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-[#FAF1F3]">
+                        <CakeArt variant={cake.id} className="h-20 w-20" />
                       </div>
                       <h3 className="mt-4 text-base font-semibold text-[#1E1E1E]">{cake.name}</h3>
                       <p className="mt-1 text-sm leading-relaxed text-[#7A7072]">{cake.note}</p>
@@ -397,33 +1752,329 @@ export default function Birthday() {
             </div>
           )}
 
-          {currentStep > 3 && (
-            <div className="max-w-lg rounded-2xl border border-[#E8E1DD] bg-white p-8 text-center">
-              <p className="text-lg font-semibold text-[#1E1E1E]">This step is coming next.</p>
-              <p className="mt-2 text-sm text-[#6E6365]">
-                You can keep going — the button will move you forward.
+          {currentStep === 4 && (
+            <div className="max-w-xl">
+              <p className="text-sm font-medium text-[#6E6365] mb-5">
+                Upload a few memories <span className="font-normal text-[#8E8583]">(optional)</span>
               </p>
+
+              <label
+                htmlFor="photos"
+                className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#E0C9CE] bg-[#FBF6F7] px-6 py-10 text-center transition-colors hover:border-[#C81E4C] hover:bg-[#FFF5F7]"
+              >
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FBE8ED] text-[#C81E4C]">
+                  <svg
+                    className="h-6 w-6"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <path d="m21 15-5-5L5 21" />
+                  </svg>
+                </span>
+                <span className="text-sm font-semibold text-[#1E1E1E]">Click to add photos</span>
+                <span className="text-xs text-[#8E8583]">
+                  {photos.length}/5 added · PNG or JPG
+                </span>
+                <input
+                  id="photos"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handlePhotoAdd}
+                  disabled={photos.length >= 5}
+                  className="sr-only"
+                />
+              </label>
+
+              {photos.length > 0 && (
+                <div className="mt-5 grid grid-cols-3 gap-3">
+                  {photos.map((photo) => (
+                    <div
+                      key={photo.id}
+                      className="group relative aspect-square overflow-hidden rounded-xl border border-[#E8E1DD] bg-[#F5F1EE]"
+                    >
+                      <img
+                        src={photo.url}
+                        alt={photo.name}
+                        className="h-full w-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handlePhotoRemove(photo.id)}
+                        aria-label={`Remove ${photo.name}`}
+                        className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-sm text-white opacity-0 transition-opacity hover:bg-black/80 focus:opacity-100 group-hover:opacity-100"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {currentStep === 5 && (
+            <div className="max-w-xl">
+              <p className="text-sm font-medium text-[#6E6365] mb-5">
+                Write your birthday message
+              </p>
+              <div className="relative">
+                <textarea
+                  id="letter"
+                  name="letter"
+                  value={formData.letter}
+                  onChange={handleChange}
+                  maxLength={2000}
+                  rows={9}
+                  placeholder={`Dear ${formData.theirName || 'friend'},`}
+                  className="w-full resize-none rounded-xl border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 pb-10 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
+                />
+                <span className="pointer-events-none absolute bottom-3 right-4 text-xs font-medium tabular-nums text-[#8E8583]">
+                  {formData.letter.length}/2000
+                </span>
+              </div>
+
+              <p className="mt-5 text-sm text-[#6E6365]">
+                Need a spark? <span className="font-medium text-[#C81E4C]">Tap to use</span>
+              </p>
+              <div className="mt-3 flex flex-col gap-3">
+                {LETTER_SUGGESTIONS.map((text) => (
+                  <button
+                    key={text}
+                    type="button"
+                    onClick={() =>
+                      setFormData((prev) => ({ ...prev, letter: text.slice(0, 2000) }))
+                    }
+                    className="rounded-xl border border-[#E8DFDC] bg-white px-4 py-3 text-left text-sm leading-relaxed text-[#5A4E51] transition-all hover:-translate-y-0.5 hover:border-[#E7B8C5] hover:bg-[#FFF8FA] hover:text-[#A61731]"
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {currentStep === 6 && (
+            <div className="max-w-lg">
+              <p className="text-sm font-medium text-[#6E6365] mb-5">
+                Set a secret pass so only they can open it
+              </p>
+
+              {/* Pass length toggle */}
+              <div className="mb-5">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#8E8583]">
+                  Pass length
+                </p>
+                <div className="inline-flex rounded-xl border border-[#E5DFDB] bg-[#F5F1EE] p-1">
+                  {[4, 6].map((len) => (
+                    <button
+                      key={len}
+                      type="button"
+                      onClick={() => handlePinLengthChange(len)}
+                      className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
+                        pinLength === len
+                          ? 'bg-[#C81E4C] text-white shadow-sm'
+                          : 'text-[#6E6365] hover:text-[#A61731]'
+                      }`}
+                    >
+                      {len} digits
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Pass input */}
+              <div className="relative pt-5">
+                <label
+                  htmlFor="pin"
+                  className="absolute top-0 left-0 inline-block rounded-t-lg border border-b-0 border-[#E5DFDB] bg-[#F2EDE9] px-3 py-1 text-xs font-medium text-[#C81E4C]"
+                >
+                  Secret pass
+                </label>
+                <input
+                  id="pin"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  value={pin}
+                  onChange={(e) => handlePinChange(e.target.value)}
+                  maxLength={pinLength}
+                  placeholder={'•'.repeat(pinLength)}
+                  className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-center text-lg font-semibold tracking-[0.5em] text-[#1E1E1E] placeholder-[#C9BFBF] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
+                />
+              </div>
+              <p className="mt-2 text-right text-xs font-medium tabular-nums text-[#8E8583]">
+                {pin.length}/{pinLength} digits
+              </p>
+
+              {/* Hint input */}
+              <div className="relative mt-4 pt-5">
+                <label
+                  htmlFor="pinHint"
+                  className="absolute top-0 left-0 inline-block rounded-t-lg border border-b-0 border-[#E5DFDB] bg-[#F2EDE9] px-3 py-1 text-xs font-medium text-[#C81E4C]"
+                >
+                  Hint <span className="font-normal text-[#8E8583]">(optional)</span>
+                </label>
+                <input
+                  id="pinHint"
+                  type="text"
+                  value={pinHint}
+                  onChange={(e) => setPinHint(e.target.value.slice(0, 60))}
+                  placeholder="e.g. Our favourite number"
+                  className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
+                />
+              </div>
+
+              <div className="mt-6 flex items-start gap-3 rounded-xl border border-[#E7D8DA] bg-[#FBF6F7] px-4 py-3 text-sm text-[#6E6365]">
+                <span className="mt-0.5 shrink-0 text-[#C81E4C]">
+                  <LockIcon className="h-5 w-5" />
+                </span>
+                <p>
+                  Your gift will be locked. Only someone who enters this pass can open the
+                  surprise.
+                </p>
+              </div>
             </div>
           )}
         </form>
 
         {/* Bottom-Right Action Button */}
-        <div className="mt-12 flex justify-end">
+        <div className="mt-12 flex flex-col items-end gap-3">
+          {currentStep === 6 && createError && (
+            <p className="text-sm font-medium text-[#C81E4C]" role="alert">
+              {createError}
+            </p>
+          )}
           <button
             type="submit"
             form="star-form"
-            disabled={!canContinue}
+            disabled={!canContinue || isCreating}
             className={`inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-medium transition-all ${
-              canContinue
+              canContinue && !isCreating
                 ? 'bg-[#C81E4C] text-white shadow-sm hover:bg-[#AE1840] cursor-pointer active:scale-[0.99]'
                 : 'bg-[#E5E0DD] text-[#9E9795] cursor-not-allowed'
             }`}
           >
-            <span>{currentStep === 1 ? "Let's begin" : 'Continue'}</span>
-            <span aria-hidden="true">&rarr;</span>
+            <span>
+              {isCreating
+                ? 'Locking…'
+                : currentStep === 1
+                  ? "Let's begin"
+                  : currentStep === 6
+                    ? 'Lock the gift'
+                    : 'Continue'}
+            </span>
+            {!isCreating && (
+              <span aria-hidden="true">{currentStep === 6 ? '🔒' : '→'}</span>
+            )}
           </button>
         </div>
       </main>
+
+
     </div>
   );
 }
+
+
+{/* <div>
+
+    const mongoose = require('mongoose');
+
+const birthdayGiftSchema = new mongoose.Schema({
+  // Step 01: The star (किसका बर्थडे है और कौन भेज रहा है)
+  recipientName: {
+    type: String,
+    required: true,
+    trim: true,
+  },
+  senderName: {
+    type: String,
+    required: true,
+    trim: true,
+  },
+  turningAge: {
+    type: Number,
+    default: null, // Optional field
+  },
+
+  // Step 02: The cake
+  selectedCake: {
+    type: String,
+    enum: ['Midnight Chocolate', 'Strawberry Blush', 'Vanilla Gold'],
+    required: true,
+  },
+
+  // Step 03: Fill the balloons (3 से 5 रीज़न/मैसेज)
+  balloons: {
+    type: [String],
+    validate: {
+      validator: function (arr) {
+        return arr.length >= 3 && arr.length <= 5;
+      },
+      message: 'Balloons must contain between 3 and 5 messages.',
+    },
+    required: true,
+  },
+
+  // Step 04: Hang up some memories (Cloudinary या S3 के Image URLs)
+  memories: [
+    {
+      imageUrl: { type: String, required: true },
+      caption: { type: String, default: '' }, // अगर आगे चलकर कैप्शन ऐड करना हो
+    },
+  ],
+
+  // Step 05: Write your birthday letter
+  letter: {
+    type: String,
+    required: true,
+    maxlength: 2000, // जैसा UI में 2000 कैरेक्टर की लिमिट दिख रही थी
+  },
+
+  // Step 06: Lock your gift (PIN और Hint)
+  security: {
+    pin: {
+      type: String, // String में रखें ताकि '0123' जैसे 0 से शुरू होने वाले PIN सेव हो सकें
+      required: true,
+    },
+    pinLength: {
+      type: Number,
+      enum: [4, 6],
+      default: 4,
+    },
+    hint: {
+      type: String,
+      default: '',
+    },
+  },
+
+  // Gift Status & Metadata (ड्राफ्ट और पेमेंट ट्रैक करने के लिए)
+  status: {
+    type: String,
+    enum: ['draft', 'completed', 'paid'],
+    default: 'draft',
+  },
+  slug: {
+    type: String,
+    unique: true, // शेयर करने वाले यूनीक लिंक के लिए (जैसे /gift/shivani-xyz)
+  }
+}, { 
+  timestamps: true // createdAt और updatedAt अपने आप मैनेज होंगे
+});
+
+module.exports = mongoose.model('BirthdayGift', birthdayGiftSchema);
+
+</div> */}
+
+
+
+
+
