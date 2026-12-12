@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: littleforever-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: MONGO_URL
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false

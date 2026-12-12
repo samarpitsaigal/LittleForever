@@ -1,6 +1,19 @@
 {
-  "dependencies": {
-    "react-icons": "^5.7.0",
-    "react-router-dom": "^7.18.7"
+  "name": "littleforever",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Create and share animated birthday-gift experiences.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "install:all": "npm --prefix frontend install && npm --prefix backend install",
+    "dev": "npm --prefix frontend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build": "npm --prefix frontend run build",
+    "lint": "npm --prefix frontend run lint",
+    "preview": "npm --prefix frontend run preview",
+    "start": "npm --prefix backend start"
   }
 }
