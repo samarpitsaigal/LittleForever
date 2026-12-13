@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useBirthdayLaunch } from './birthdayLaunchContext'
 
 const previewImages = [
   'birthdayy.jpeg',
@@ -83,6 +84,7 @@ const occasions = [
 ]
 
 const Ocassion = () => {
+  const { launchBirthday } = useBirthdayLaunch()
   const [index, setIndex] = useState(0)
   const [activeStep, setActiveStep] = useState(0)
 
@@ -120,6 +122,14 @@ const Ocassion = () => {
             <Link
               key={item.name}
               to={item.name === 'Birthday' ? '/birthday' : '/'}
+              onClick={
+                item.name === 'Birthday'
+                  ? (event) => {
+                      event.preventDefault()
+                      launchBirthday()
+                    }
+                  : undefined
+              }
               className={`group block cursor-pointer rounded-2xl bg-[#faf9f5] p-3 shadow-sm transition-all duration-300 ease-out transform-gpu hover:scale-[1.03] hover:shadow-2xl ${item.tilt}`}
             >
               <div className="relative overflow-hidden rounded-xl">

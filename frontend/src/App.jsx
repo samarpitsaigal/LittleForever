@@ -1,21 +1,31 @@
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import Home from './Pages/Home'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import Birthday from './Pages/Birthday'
+import GiftView from './Pages/GiftView'
+import { BirthdayLaunchProvider } from './components/BirthdayLaunchProvider'
 
 function App() {
+  const location = useLocation()
+  const isGiftView =
+    location.pathname === '/gift' || location.pathname.startsWith('/gift/')
+
   return (
-    <div className="min-h-screen bg-pink-50">
-      <Navbar />
-      <main className="mx-auto w-full max-w-7xl px-5 sm:px-8">
-        <Routes>
-          <Route path='/' element={<Home />} />
-          <Route path='/birthday' element={<Birthday/>} />
-        </Routes>
-      </main>
-      <Footer/>
-    </div>
+    <BirthdayLaunchProvider>
+      <div className="min-h-screen bg-pink-50">
+        {!isGiftView && <Navbar />}
+        <main className={isGiftView ? '' : 'mx-auto w-full max-w-7xl px-5 sm:px-8'}>
+          <Routes>
+            <Route path='/' element={<Home />} />
+            <Route path='/birthday' element={<Birthday/>} />
+            <Route path='/gift' element={<GiftView />} />
+            <Route path='/gift/:slug' element={<GiftView />} />
+          </Routes>
+        </main>
+        {!isGiftView && <Footer/>}
+      </div>
+    </BirthdayLaunchProvider>
   )
 }
 

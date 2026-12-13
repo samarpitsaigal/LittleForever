@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { assetUrl, createGift, unlockGift, uploadPhotos } from '../api/birthday';
+import BirthdayTransition from '../components/BirthdayTransition';
+import { playChime, playClick, playPop, playTick } from '../utils/sfx';
 
 const STEPS = [
   { num: '01', label: 'The star' },
@@ -748,6 +751,91 @@ function FloatingDecor() {
   );
 }
 
+const GIFT_SIDE_BALLOONS = [
+  { size: 30, dur: 3.6, delay: 0 },
+  { size: 40, dur: 4.2, delay: 0.5 },
+  { size: 26, dur: 3.4, delay: 1 },
+];
+
+const GIFT_SIDE_SPARKS = Array.from({ length: 10 }).map((_, i) => ({
+  id: i,
+  left: i % 2 === 0 ? 3 + ((i * 5) % 12) : 85 + ((i * 3) % 12),
+  top: 8 + ((i * 41) % 80),
+  size: 14 + ((i * 7) % 12),
+  delay: (i % 5) * 0.35,
+  dur: 1.8 + ((i * 3) % 9) / 10,
+}));
+
+function GiftSideDecor({ name }) {
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden xl:block"
+      aria-hidden="true"
+    >
+      <motion.div
+        className="absolute bottom-12 left-10 max-w-[240px] text-left"
+        initial={{ opacity: 0, x: -24, y: 20 }}
+        animate={{ opacity: 1, x: 0, y: 0 }}
+        transition={{ duration: 1, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <p className="font-serif text-[11px] font-semibold uppercase tracking-[0.5em] text-[#A61731]/60">
+          Happy Birthday
+        </p>
+        <p className="mt-1 bg-gradient-to-r from-[#C81E4C] via-[#E36F8C] to-[#D98A4E] bg-clip-text font-serif text-5xl font-bold leading-[0.95] text-transparent">
+          {name || 'Star'}
+        </p>
+        <motion.span
+          className="mt-3 block h-[2px] w-24 origin-left bg-gradient-to-r from-[#C81E4C] to-transparent"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ delay: 0.9, duration: 0.9, ease: 'easeOut' }}
+        />
+      </motion.div>
+
+      <div className="absolute right-10 top-1/2 flex -translate-y-1/2 flex-col items-center gap-5">
+        <motion.span
+          className="text-6xl drop-shadow-[0_12px_20px_rgba(200,30,76,0.18)]"
+          animate={{ scale: [1, 1.12, 1], y: [0, -6, 0] }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          💗
+        </motion.span>
+        <div className="flex items-end gap-1">
+          {GIFT_SIDE_BALLOONS.map((b, i) => (
+            <motion.span
+              key={i}
+              style={{ fontSize: b.size }}
+              animate={{ y: [0, -16, 0], rotate: [0, -6, 6, 0] }}
+              transition={{ duration: b.dur, repeat: Infinity, ease: 'easeInOut', delay: b.delay }}
+            >
+              🎈
+            </motion.span>
+          ))}
+        </div>
+        <motion.span
+          className="text-2xl"
+          animate={{ opacity: [0.3, 1, 0.3], rotate: [0, 20, 0] }}
+          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          ✨
+        </motion.span>
+      </div>
+
+      {GIFT_SIDE_SPARKS.map((s) => (
+        <motion.span
+          key={s.id}
+          className="absolute select-none"
+          style={{ left: `${s.left}%`, top: `${s.top}%`, fontSize: s.size }}
+          animate={{ opacity: [0, 1, 0], scale: [0.5, 1.1, 0.5] }}
+          transition={{ duration: s.dur, delay: s.delay, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          ✨
+        </motion.span>
+      ))}
+    </div>
+  );
+}
+
 const NOTE_FREQ = {
   C3: 130.81,
   F3: 174.61,
@@ -864,7 +952,7 @@ function MusicPlayer() {
   const [playing, setPlaying] = useState(false);
 
   const start = useCallback(() => {
-    if (!ctxRef.current) {
+    if (!ctxRef.current || ctxRef.current.state === 'closed') {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
@@ -964,8 +1052,14 @@ function MusicPlayer() {
 
   useEffect(
     () => () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      if (ctxRef.current) ctxRef.current.close().catch(() => {});
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      const ctx = ctxRef.current;
+      ctxRef.current = null;
+      masterRef.current = null;
+      if (ctx) ctx.close().catch(() => {});
     },
     []
   );
@@ -1017,6 +1111,230 @@ function MusicPlayer() {
   );
 }
 
+const UNBOX_CONFETTI = Array.from({ length: 34 }).map((_, i) => {
+  const angle = (i / 34) * Math.PI * 2 + Math.random() * 0.3;
+  const distance = 90 + Math.random() * 190;
+  return {
+    id: i,
+    x: Math.cos(angle) * distance,
+    y: Math.sin(angle) * distance - 24,
+    rotate: Math.random() * 720 - 360,
+    size: 6 + Math.random() * 8,
+    color: ['#C81E4C', '#FFD166', '#F3C9D4', '#D98A4E', '#A61731', '#E36F8C', '#FFF3C4'][i % 7],
+    round: Math.random() > 0.5,
+    dur: 0.9 + Math.random() * 0.5,
+    delay: Math.random() * 0.12,
+  };
+});
+
+const UNBOX_SPARKS = Array.from({ length: 9 }).map((_, i) => ({
+  id: i,
+  left: 8 + Math.random() * 84,
+  top: 8 + Math.random() * 76,
+  size: 14 + Math.random() * 20,
+  delay: Math.random() * 1.4,
+  dur: 1.4 + Math.random() * 1.1,
+}));
+
+function GiftUnbox({ name, onOpen }) {
+  const [opening, setOpening] = useState(false);
+
+  const handleOpen = () => {
+    if (opening) return;
+    setOpening(true);
+    window.setTimeout(onOpen, 950);
+  };
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-40 flex flex-col items-center justify-center overflow-hidden px-6"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.55, ease: 'easeOut' }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Your gift is waiting to be opened"
+    >
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,#FFF4F7_0%,#F5DCE3_45%,#E6A4BA_125%)]" />
+
+      <motion.div
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[27rem] w-[27rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FFD166]/25 blur-3xl"
+        animate={{ scale: [0.9, 1.15, 0.9], opacity: [0.4, 0.8, 0.4] }}
+        transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <motion.div
+        className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-[#C81E4C]/25 blur-3xl"
+        animate={{ scale: [1.1, 1, 1.1], opacity: [0.35, 0.65, 0.35] }}
+        transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
+      />
+
+      {UNBOX_SPARKS.map((s) => (
+        <motion.span
+          key={`unbox-spark-${s.id}`}
+          className="pointer-events-none absolute select-none"
+          style={{ left: `${s.left}%`, top: `${s.top}%`, fontSize: s.size }}
+          initial={{ opacity: 0, scale: 0 }}
+          animate={{ opacity: [0, 1, 0], scale: [0.4, 1.2, 0.4], rotate: [0, 20, -10] }}
+          transition={{ duration: s.dur, delay: s.delay, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          ✨
+        </motion.span>
+      ))}
+
+      <div className="relative z-10 flex flex-col items-center text-center">
+        <motion.p
+          className="text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15, duration: 0.5 }}
+        >
+          A gift for you
+        </motion.p>
+        <motion.h2
+          className="mt-3 font-serif text-4xl font-bold tracking-tight text-[#A61731] sm:text-5xl"
+          initial={{ opacity: 0, y: 14, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ delay: 0.25, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {name || 'Someone special'}
+        </motion.h2>
+
+        <motion.button
+          type="button"
+          onClick={handleOpen}
+          aria-label="Tap the gift to unwrap it"
+          className="group relative mt-6 flex h-64 w-64 items-center justify-center rounded-full outline-none focus-visible:ring-4 focus-visible:ring-[#C81E4C]/40 sm:h-72 sm:w-72"
+          animate={opening ? { scale: [1, 1.06, 1] } : { y: [0, -8, 0], rotate: [0, -1.5, 1.5, 0] }}
+          transition={
+            opening
+              ? { duration: 0.5, ease: 'easeOut' }
+              : { duration: 2.8, repeat: Infinity, ease: 'easeInOut' }
+          }
+        >
+          <motion.span
+            className="pointer-events-none absolute h-28 w-28 rounded-full border-2 border-white/70"
+            animate={{ scale: [0.7, 1.9], opacity: [0.6, 0] }}
+            transition={{ duration: 2, repeat: Infinity, ease: 'easeOut' }}
+          />
+          <motion.span
+            className="pointer-events-none absolute h-28 w-28 rounded-full border-2 border-white/50"
+            animate={{ scale: [0.7, 1.9], opacity: [0.5, 0] }}
+            transition={{ duration: 2, repeat: Infinity, ease: 'easeOut', delay: 0.7 }}
+          />
+
+          <svg
+            viewBox="0 0 220 220"
+            className="h-56 w-56 drop-shadow-[0_22px_30px_rgba(166,23,49,0.28)] sm:h-64 sm:w-64"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="unboxBox" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#F26B8C" />
+                <stop offset="55%" stopColor="#D42F58" />
+                <stop offset="100%" stopColor="#A61731" />
+              </linearGradient>
+              <linearGradient id="unboxLid" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#F4839F" />
+                <stop offset="100%" stopColor="#BE2148" />
+              </linearGradient>
+              <linearGradient id="unboxRibbon" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#FFE9A8" />
+                <stop offset="100%" stopColor="#F2B93B" />
+              </linearGradient>
+            </defs>
+
+            <ellipse cx="110" cy="198" rx="72" ry="12" fill="#D9B4BE" opacity="0.55" />
+
+            <rect x="55" y="104" width="110" height="86" rx="9" fill="url(#unboxBox)" />
+            <rect x="101" y="104" width="18" height="86" fill="url(#unboxRibbon)" />
+            <rect x="55" y="104" width="12" height="86" rx="6" fill="#FFFFFF" opacity="0.12" />
+
+            <motion.g
+              style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+              animate={opening ? { y: -74, x: -8, rotate: -12 } : { y: 0, x: 0, rotate: 0 }}
+              transition={
+                opening
+                  ? { type: 'spring', stiffness: 130, damping: 12 }
+                  : { duration: 0.25 }
+              }
+            >
+              <rect x="45" y="82" width="130" height="30" rx="8" fill="url(#unboxLid)" />
+              <rect x="101" y="82" width="18" height="30" fill="url(#unboxRibbon)" />
+              <rect x="45" y="82" width="130" height="6" rx="3" fill="#FFFFFF" opacity="0.18" />
+            </motion.g>
+
+            <motion.g
+              style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+              animate={opening ? { y: -120, scale: 1.1, rotate: 8 } : { y: 0, scale: 1, rotate: 0 }}
+              transition={
+                opening
+                  ? { type: 'spring', stiffness: 140, damping: 11 }
+                  : { duration: 0.25 }
+              }
+            >
+              <ellipse cx="90" cy="70" rx="20" ry="12" fill="url(#unboxRibbon)" transform="rotate(-24 90 70)" />
+              <ellipse cx="130" cy="70" rx="20" ry="12" fill="url(#unboxRibbon)" transform="rotate(24 130 70)" />
+              <path d="M104 82 L92 100 L104 96 Z" fill="#F2B93B" />
+              <path d="M116 82 L128 100 L116 96 Z" fill="#F2B93B" />
+              <circle cx="110" cy="80" r="9" fill="#FFE9A8" />
+              <circle cx="110" cy="80" r="5" fill="#F2B93B" />
+            </motion.g>
+          </svg>
+
+          <AnimatePresence>
+            {opening && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <motion.span
+                  className="absolute h-40 w-40 rounded-full border-4 border-white/70"
+                  initial={{ scale: 0.3, opacity: 0.9 }}
+                  animate={{ scale: 2.6, opacity: 0 }}
+                  transition={{ duration: 0.9, ease: 'easeOut' }}
+                />
+                <motion.span
+                  className="absolute h-40 w-40 rounded-full bg-[#FFD166]/50 blur-2xl"
+                  initial={{ scale: 0.5, opacity: 0 }}
+                  animate={{ scale: 2.2, opacity: [0, 0.9, 0] }}
+                  transition={{ duration: 0.9, ease: 'easeOut' }}
+                />
+                {UNBOX_CONFETTI.map((p) => (
+                  <motion.span
+                    key={`unbox-confetti-${p.id}`}
+                    className="absolute"
+                    style={{
+                      width: p.size,
+                      height: p.size,
+                      backgroundColor: p.color,
+                      borderRadius: p.round ? '9999px' : '2px',
+                    }}
+                    initial={{ x: 0, y: 0, scale: 0, opacity: 0, rotate: 0 }}
+                    animate={{
+                      x: p.x,
+                      y: p.y,
+                      scale: [0, 1, 1, 0.5],
+                      opacity: [0, 1, 1, 0],
+                      rotate: p.rotate,
+                    }}
+                    transition={{ duration: p.dur, delay: p.delay, ease: 'easeOut' }}
+                  />
+                ))}
+              </div>
+            )}
+          </AnimatePresence>
+        </motion.button>
+
+        <motion.p
+          className="mt-4 text-sm font-medium text-[#7A3B4A]"
+          animate={{ opacity: opening ? 0 : 1 }}
+          transition={{ duration: 0.25 }}
+        >
+          {opening ? 'Opening…' : 'Tap the gift to unwrap 🎁'}
+        </motion.p>
+      </div>
+    </motion.div>
+  );
+}
+
 function GiftReveal({ data }) {
   const { theirName, yourName, turningAge, cake, balloons, photos, letter } = data;
   const filledBalloons = balloons.filter((m) => m.trim().length > 0);
@@ -1032,6 +1350,7 @@ function GiftReveal({ data }) {
 
   const sceneCount = scenes.length;
   const [index, setIndex] = useState(0);
+  const [opened, setOpened] = useState(false);
 
   const goNext = useCallback(() => {
     setIndex((i) => Math.min(i + 1, sceneCount - 1));
@@ -1051,6 +1370,7 @@ function GiftReveal({ data }) {
   };
 
   useEffect(() => {
+    if (!opened) return undefined;
     const onKey = (e) => {
       if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -1062,15 +1382,35 @@ function GiftReveal({ data }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [goNext, goPrev]);
+  }, [goNext, goPrev, opened]);
 
   const current = scenes[index];
   const isLast = index === sceneCount - 1;
 
+  useEffect(() => {
+    if (!opened) return undefined;
+    if (index >= 3 || index >= sceneCount - 1) return undefined;
+
+    const delay =
+      current.id === 'intro'
+        ? 3600
+        : current.id === 'cake'
+          ? 4800
+          : current.id === 'balloons'
+            ? 7000
+            : 4800;
+
+    const timer = window.setTimeout(() => {
+      setIndex((i) => Math.min(i + 1, sceneCount - 1));
+    }, delay);
+
+    return () => window.clearTimeout(timer);
+  }, [opened, index, sceneCount, current.id]);
+
   const nextLabel = isLast
     ? 'Watch again'
     : current.id === 'intro'
-      ? 'Open your gift'
+      ? 'Continue'
       : current.id === 'letter'
         ? 'One last thing'
         : 'Continue';
@@ -1201,7 +1541,14 @@ function GiftReveal({ data }) {
     <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5]">
       <Confetti />
       <FloatingDecor />
+      <GiftSideDecor name={theirName} />
       <MusicPlayer />
+
+      <AnimatePresence>
+        {!opened && (
+          <GiftUnbox key="gift-unbox" name={theirName} onOpen={() => setOpened(true)} />
+        )}
+      </AnimatePresence>
 
       {/* Progress dots */}
       <div className="relative z-10 mx-auto flex w-full max-w-3xl items-center justify-center gap-2 px-6 pt-8">
@@ -1270,7 +1617,10 @@ function GiftReveal({ data }) {
   );
 }
 
+export { LockedGate, GiftReveal };
+
 export default function Birthday() {
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState({
     theirName: '',
@@ -1295,6 +1645,7 @@ export default function Birthday() {
   const [createError, setCreateError] = useState('');
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [revealedData, setRevealedData] = useState(null);
+  const [celebrating, setCelebrating] = useState(false);
 
   const isStep1Valid =
     formData.theirName.trim().length > 0 && formData.yourName.trim().length > 0;
@@ -1313,11 +1664,13 @@ export default function Birthday() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    playTick();
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleBalloonChange = (index, value) => {
     setSuggestionWarning('');
+    playTick();
     setFormData((prev) => {
       const next = [...prev.balloonMessages];
       next[index] = value.slice(0, 50);
@@ -1332,6 +1685,7 @@ export default function Birthday() {
       return;
     }
     setSuggestionWarning('');
+    playPop();
     setFormData((prev) => {
       const next = [...prev.balloonMessages];
       next[emptyIndex] = text.slice(0, 50);
@@ -1351,9 +1705,11 @@ export default function Birthday() {
     }));
     setPhotos((prev) => [...prev, ...next]);
     e.target.value = '';
+    if (next.length) playPop();
   };
 
   const handlePhotoRemove = (id) => {
+    playClick();
     setPhotos((prev) => {
       const target = prev.find((p) => p.id === id);
       if (target) URL.revokeObjectURL(target.url);
@@ -1362,16 +1718,19 @@ export default function Birthday() {
   };
 
   const handlePinChange = (value) => {
+    playTick();
     setPin(value.replace(/\D/g, '').slice(0, pinLength));
   };
 
   const handlePinLengthChange = (len) => {
+    playClick();
     setPinLength(len);
     setPin((prev) => prev.slice(0, len));
   };
 
   const handleEnteredPinChange = (value) => {
     setPinError('');
+    playTick();
     setEnteredPin(value.replace(/\D/g, '').slice(0, pinLength));
   };
 
@@ -1386,7 +1745,8 @@ export default function Birthday() {
       const gift = await unlockGift(slug, enteredPin);
       setRevealedData(gift);
       setPinError('');
-      setUnlocked(true);
+      setCelebrating(true);
+      playChime();
     } catch (err) {
       setPinError(err.message || 'Oops! That pass is not right. Please try again.');
       setShake(true);
@@ -1395,6 +1755,14 @@ export default function Birthday() {
       setIsUnlocking(false);
     }
   };
+
+  const revealGift = useCallback(() => {
+    setUnlocked(true);
+  }, []);
+
+  const finishCelebration = useCallback(() => {
+    setCelebrating(false);
+  }, []);
 
   const lockGift = async () => {
     setIsCreating(true);
@@ -1420,6 +1788,7 @@ export default function Birthday() {
 
       setSlug(gift.slug);
       setGiftLocked(true);
+      navigate(`/gift/${gift.slug}`, { state: { owner: true } });
     } catch (err) {
       setCreateError(err.message || 'Could not lock the gift. Please try again.');
     } finally {
@@ -1430,32 +1799,20 @@ export default function Birthday() {
   const handleNext = async (e) => {
     e.preventDefault();
     if (!canContinue || isCreating) return;
+    playChime();
     if (currentStep === 6) {
       await lockGift();
       return;
     }
     setCurrentStep((prev) => Math.min(prev + 1, 6));
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const meta = STEP_META[currentStep] || STEP_META[1];
 
-  if (giftLocked && !unlocked) {
-    return (
-      <LockedGate
-        theirName={formData.theirName}
-        hint={pinHint}
-        pinLength={pinLength}
-        error={pinError}
-        shake={shake}
-        value={enteredPin}
-        onChange={handleEnteredPinChange}
-        onSubmit={handleUnlock}
-        isLoading={isUnlocking}
-      />
-    );
-  }
-
-  if (giftLocked && unlocked) {
+  if (giftLocked) {
     const data = revealedData
       ? {
           theirName: revealedData.recipientName,
@@ -1476,7 +1833,37 @@ export default function Birthday() {
           letter: formData.letter,
         };
 
-    return <GiftReveal data={data} />;
+    return (
+      <>
+        {unlocked ? (
+          <GiftReveal data={data} />
+        ) : (
+          <>
+            <LockedGate
+              theirName={formData.theirName}
+              hint={pinHint}
+              pinLength={pinLength}
+              error={pinError}
+              shake={shake}
+              value={enteredPin}
+              onChange={handleEnteredPinChange}
+              onSubmit={handleUnlock}
+              isLoading={isUnlocking}
+            />
+          </>
+        )}
+
+        <AnimatePresence>
+          {celebrating && (
+            <BirthdayTransition
+              key="unlock-transition"
+              onNavigate={revealGift}
+              onComplete={finishCelebration}
+            />
+          )}
+        </AnimatePresence>
+      </>
+    );
   }
 
   return (
@@ -1675,7 +2062,10 @@ export default function Birthday() {
                     <button
                       key={cake.id}
                       type="button"
-                      onClick={() => setSelectedCake(cake.id)}
+                      onClick={() => {
+                        playPop();
+                        setSelectedCake(cake.id);
+                      }}
                       className={`group relative rounded-2xl border p-5 text-left transition-all duration-200 ${
                         active
                           ? 'border-[#C81E4C] bg-[#FFF5F7] shadow-md ring-2 ring-[#F3C9D4]'
@@ -1849,9 +2239,10 @@ export default function Birthday() {
                   <button
                     key={text}
                     type="button"
-                    onClick={() =>
-                      setFormData((prev) => ({ ...prev, letter: text.slice(0, 2000) }))
-                    }
+                    onClick={() => {
+                      playPop();
+                      setFormData((prev) => ({ ...prev, letter: text.slice(0, 2000) }));
+                    }}
                     className="rounded-xl border border-[#E8DFDC] bg-white px-4 py-3 text-left text-sm leading-relaxed text-[#5A4E51] transition-all hover:-translate-y-0.5 hover:border-[#E7B8C5] hover:bg-[#FFF8FA] hover:text-[#A61731]"
                   >
                     {text}
@@ -1926,7 +2317,10 @@ export default function Birthday() {
                   id="pinHint"
                   type="text"
                   value={pinHint}
-                  onChange={(e) => setPinHint(e.target.value.slice(0, 60))}
+                  onChange={(e) => {
+                    playTick();
+                    setPinHint(e.target.value.slice(0, 60));
+                  }}
                   placeholder="e.g. Our favourite number"
                   className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
                 />

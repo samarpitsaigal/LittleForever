@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { FaHeart, FaWhatsapp, FaInstagram } from 'react-icons/fa'
 import { MdEmail } from 'react-icons/md'
+import { useBirthdayLaunch } from './birthdayLaunchContext'
 
 const giftLinks = [
   'Birthday',
@@ -14,6 +15,8 @@ const giftLinks = [
 const policyLinks = ['Privacy', 'Terms', 'Refunds', 'Cookies']
 
 const Footer = () => {
+  const { launchBirthday } = useBirthdayLaunch()
+
   return (
     <footer className="mt-16 bg-[#211d29] text-white">
       <div className="h-1 w-full bg-gradient-to-r from-pink-500 via-rose-500 to-purple-500" />
@@ -37,6 +40,14 @@ const Footer = () => {
               <Link
                 key={gift}
                 to={gift === 'Birthday' ? '/birthday' : '/'}
+                onClick={
+                  gift === 'Birthday'
+                    ? (event) => {
+                        event.preventDefault()
+                        launchBirthday()
+                      }
+                    : undefined
+                }
                 className="transition-colors hover:text-pink-400"
               >
                 {gift}
