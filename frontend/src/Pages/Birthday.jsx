@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { assetUrl, createGift, unlockGift, uploadPhotos } from '../api/birthday';
-import BirthdayBlossomTree from '../components/BirthdayBlossomTree';
 import BirthdayTransition from '../components/BirthdayTransition';
 import { playChime, playClick, playPop, playTick } from '../utils/sfx';
 
@@ -478,6 +477,21 @@ const sceneAnimations = {
       transition: { duration: 0.32 },
     },
   },
+  video: {
+    enter: { opacity: 0, scale: 0.94, y: 30 },
+    center: {
+      opacity: 1,
+      scale: 1,
+      y: 0,
+      transition: {
+        duration: 0.5,
+        ease: [0.22, 1, 0.36, 1],
+        when: 'beforeChildren',
+        staggerChildren: 0.12,
+      },
+    },
+    exit: { opacity: 0, scale: 1.04, transition: { duration: 0.3 } },
+  },
   finale: {
     enter: { opacity: 0, scale: 0.8, y: 30 },
     center: {
@@ -866,6 +880,253 @@ function LetterScene({ letter, yourName }) {
         <LetterSideArt />
       </div>
     </>
+  );
+}
+
+function GiftIntroScene({ onNext, theirName }) {
+  const videoRef = useRef(null);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return undefined;
+
+    video.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+    return () => video.pause();
+  }, []);
+
+  return (
+    <div className="relative mx-auto w-full max-w-md px-1">
+      <div
+        className="pointer-events-none absolute -inset-6 rounded-[3rem] bg-[#F3C9D4]/50 blur-3xl"
+        aria-hidden="true"
+      />
+
+      <motion.p
+        variants={childVariants}
+        className="relative text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
+      >
+        A birthday wish, just for you
+      </motion.p>
+
+      <motion.div
+        variants={childVariants}
+        className="relative mx-auto mt-4 w-fit max-w-full overflow-hidden rounded-3xl border-4 border-white/80 bg-[#1E1E1E] shadow-[0_30px_70px_-25px_rgba(120,80,50,0.6)]"
+      >
+        <video
+          ref={videoRef}
+          className="block h-[42vh] max-h-[520px] w-auto max-w-full object-contain sm:h-[50vh] md:h-[54vh]"
+          src="/video/gift.mp4"
+          playsInline
+          controls
+          preload="auto"
+          onEnded={onNext}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+        >
+          Your browser does not support video playback.
+        </video>
+
+        <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/55 via-black/20 to-transparent px-4 pb-12 pt-5 text-center">
+          <motion.p
+            initial={{ opacity: 0, y: -14, filter: 'blur(6px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={{ delay: 0.35, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            className="font-serif text-2xl font-bold leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] sm:text-3xl"
+          >
+            Happy Birthday{theirName ? `, ${theirName}` : ''}!
+          </motion.p>
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.9, duration: 0.6 }}
+            className="mt-1 text-[11px] uppercase tracking-[0.25em] text-white/85"
+          >
+            ✦ Make a wish ✦
+          </motion.p>
+        </div>
+      </motion.div>
+
+      <motion.p variants={childVariants} className="mt-4 text-center text-sm text-[#6E6365]">
+        {playing ? 'This one is for you…' : 'Tap play to watch your wish'}
+      </motion.p>
+    </div>
+  );
+}
+
+function VideoScene({ onNext, theirName }) {
+  const videoRef = useRef(null);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return undefined;
+
+    video.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+    return () => video.pause();
+  }, []);
+
+  return (
+    <>
+      <motion.p
+        variants={childVariants}
+        className="text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
+      >
+        One last thing
+      </motion.p>
+
+      <motion.div
+        variants={childVariants}
+        className="relative mx-auto mt-4 w-fit max-w-full overflow-hidden rounded-2xl border border-white/70 bg-[#1E1E1E] shadow-[0_26px_60px_-24px_rgba(120,80,50,0.55)]"
+      >
+        <video
+          ref={videoRef}
+          className="block h-[40vh] max-h-[540px] w-auto max-w-full object-contain sm:h-[48vh] md:h-[52vh]"
+          src="/video/happy.mp4"
+          playsInline
+          controls
+          preload="auto"
+          onEnded={onNext}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+        >
+          Your browser does not support video playback.
+        </video>
+      </motion.div>
+
+      <motion.p variants={childVariants} className="mt-3 text-sm text-[#6E6365]">
+        {theirName ? `A little something special for ${theirName}…` : 'A little something special…'}
+      </motion.p>
+      <motion.p variants={childVariants} className="mt-1 text-xs text-[#B5A9AB]">
+        {playing ? 'Video playing' : 'Tap play to watch'}
+      </motion.p>
+    </>
+  );
+}
+
+const FINALE_SPARKS = [
+  { left: '4%', top: '16%', size: 18, delay: 0, dur: 2.6, icon: '✦' },
+  { left: '13%', top: '68%', size: 13, delay: 0.5, dur: 3.1, icon: '♥' },
+  { left: '26%', top: '8%', size: 12, delay: 0.9, dur: 2.8, icon: '✧' },
+  { left: '80%', top: '12%', size: 16, delay: 0.3, dur: 3.3, icon: '✦' },
+  { left: '91%', top: '60%', size: 14, delay: 0.7, dur: 2.5, icon: '♥' },
+  { left: '72%', top: '82%', size: 11, delay: 1.1, dur: 3, icon: '✧' },
+  { left: '38%', top: '90%', size: 15, delay: 0.2, dur: 2.9, icon: '✦' },
+  { left: '58%', top: '4%', size: 10, delay: 1.4, dur: 3.4, icon: '♥' },
+];
+
+function FinaleScene({ theirName, yourName }) {
+  return (
+    <div className="relative mx-auto w-full max-w-xl px-2">
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        {FINALE_SPARKS.map((spark, i) => (
+          <motion.span
+            key={i}
+            className="absolute select-none text-[#D97A8A]/70"
+            style={{
+              left: spark.left,
+              top: spark.top,
+              fontSize: spark.size,
+            }}
+            animate={{ y: [0, -16, 0], opacity: [0.35, 1, 0.35], rotate: [0, 20, 0] }}
+            transition={{
+              duration: spark.dur,
+              delay: spark.delay,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+          >
+            {spark.icon}
+          </motion.span>
+        ))}
+      </div>
+
+      <motion.div variants={childVariants} className="relative mx-auto flex h-28 w-28 items-center justify-center">
+        <motion.span
+          className="absolute h-20 w-20 rounded-full border border-[#E7A9B8]"
+          animate={{ scale: [1, 1.9], opacity: [0.7, 0] }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: 'easeOut' }}
+        />
+        <motion.span
+          className="absolute h-20 w-20 rounded-full border border-[#E7A9B8]"
+          animate={{ scale: [1, 1.9], opacity: [0.7, 0] }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: 'easeOut', delay: 1.2 }}
+        />
+        <motion.span
+          className="relative flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#FFE0E8] via-[#F9B6C8] to-[#EC8FA8] shadow-[0_14px_40px_-10px_rgba(200,30,76,0.6)]"
+          animate={{ y: [0, -9, 0], rotate: [0, -6, 6, 0], scale: [1, 1.08, 1] }}
+          transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          <span className="text-4xl" aria-hidden="true">💖</span>
+        </motion.span>
+      </motion.div>
+
+      <motion.div
+        variants={childVariants}
+        className="relative mt-5 overflow-hidden rounded-3xl border border-white/80 bg-white/70 p-7 text-center shadow-[0_25px_60px_-25px_rgba(120,80,50,0.45)] backdrop-blur-sm sm:p-9"
+      >
+        <span className="pointer-events-none absolute left-4 top-3 text-lg text-[#C81E4C]/25" aria-hidden="true">❦</span>
+        <span className="pointer-events-none absolute bottom-3 right-4 text-lg text-[#C81E4C]/25" aria-hidden="true">❦</span>
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.05]"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(180deg, transparent 0, transparent 31px, #7A5336 32px)',
+          }}
+        />
+
+        <motion.p
+          variants={childVariants}
+          className="relative text-[11px] font-semibold uppercase tracking-[0.35em] text-[#A61731]"
+        >
+          A little wish for you
+        </motion.p>
+
+        <motion.h2
+          variants={childVariants}
+          className="relative mt-3 font-serif text-3xl font-bold tracking-tight text-[#A61731] sm:text-5xl"
+        >
+          <RevealWords text="Hope this made you smile" />
+        </motion.h2>
+
+        <motion.div
+          variants={childVariants}
+          className="relative mx-auto mt-5 h-px w-16 bg-gradient-to-r from-transparent via-[#E7B8C5] to-transparent"
+        />
+
+        <motion.p variants={childVariants} className="relative mt-5 text-base text-[#6E6365]">
+          Happy Birthday, {theirName || 'star'} — here&apos;s to an amazing year ahead.
+        </motion.p>
+
+        {yourName && (
+          <motion.div variants={childVariants} className="relative mt-7 flex items-center justify-center gap-3">
+            <span className="h-px w-8 bg-[#E7C9D0]" />
+            <p className="font-serif text-xl italic text-[#1E1E1E]">With love, {yourName}</p>
+            <span className="h-px w-8 bg-[#E7C9D0]" />
+          </motion.div>
+        )}
+      </motion.div>
+
+      <motion.div variants={childVariants} className="mt-6 flex items-center justify-center gap-2">
+        {[0, 1, 2].map((i) => (
+          <motion.span
+            key={i}
+            className="text-lg text-[#C81E4C]"
+            animate={{ y: [0, -7, 0], scale: [1, 1.25, 1] }}
+            transition={{ duration: 1.4, repeat: Infinity, delay: i * 0.18, ease: 'easeInOut' }}
+          >
+            ♥
+          </motion.span>
+        ))}
+      </motion.div>
+
+      <motion.p
+        variants={childVariants}
+        className="mt-4 text-center text-[11px] uppercase tracking-[0.3em] text-[#B5A9AB]"
+      >
+        Made with love
+      </motion.p>
+    </div>
   );
 }
 
@@ -1292,10 +1553,11 @@ function scheduleMusic(ctx, startAt, destination) {
   return startAt + totalBeats * BEAT_SECONDS;
 }
 
-function MusicPlayer() {
+function MusicPlayer({ muted = false }) {
   const ctxRef = useRef(null);
   const masterRef = useRef(null);
   const timerRef = useRef(null);
+  const mutedRef = useRef(muted);
   const [playing, setPlaying] = useState(false);
 
   const start = useCallback(() => {
@@ -1304,7 +1566,7 @@ function MusicPlayer() {
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
       const master = ctx.createGain();
-      master.gain.value = 0.6;
+      master.gain.value = mutedRef.current ? 0.0001 : 0.6;
       master.connect(ctx.destination);
 
       const delay = ctx.createDelay(1);
@@ -1397,6 +1659,18 @@ function MusicPlayer() {
     };
   }, [start]);
 
+  useEffect(() => {
+    mutedRef.current = muted;
+    const ctx = ctxRef.current;
+    const master = masterRef.current;
+    if (!ctx || !master) return;
+
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(master.gain.value, now);
+    master.gain.linearRampToValueAtTime(muted ? 0.0001 : 0.6, now + 0.3);
+  }, [muted]);
+
   useEffect(
     () => () => {
       if (timerRef.current) {
@@ -1415,9 +1689,10 @@ function MusicPlayer() {
     <button
       type="button"
       onClick={toggle}
-      aria-pressed={playing}
+      disabled={muted}
+      aria-pressed={playing && !muted}
       aria-label={playing ? 'Pause background music' : 'Play background music'}
-      className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/85 px-4 py-2.5 text-xs font-semibold text-[#A61731] shadow-lg backdrop-blur-sm transition-all hover:bg-white active:scale-95"
+      className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/85 px-4 py-2.5 text-xs font-semibold text-[#A61731] shadow-lg backdrop-blur-sm transition-all hover:bg-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
     >
       <span className="flex h-4 w-4 items-center justify-center" aria-hidden="true">
         {playing ? (
@@ -1459,15 +1734,16 @@ function MusicPlayer() {
 }
 
 function GiftReveal({ data }) {
-  const { theirName, yourName, turningAge, cake, balloons, photos, letter } = data;
+  const { theirName, yourName, cake, balloons, photos, letter } = data;
   const filledBalloons = balloons.filter((m) => m.trim().length > 0);
 
   const scenes = [
-    { id: 'tree' },
+    { id: 'intro' },
     ...(cake ? [{ id: 'cake' }] : []),
     ...(filledBalloons.length ? [{ id: 'balloons' }] : []),
     ...(photos.length ? [{ id: 'photos' }] : []),
     ...(letter ? [{ id: 'letter' }] : []),
+    { id: 'video' },
     { id: 'finale' },
   ];
 
@@ -1525,19 +1801,13 @@ function GiftReveal({ data }) {
   const nextLabel = isLast
     ? 'Watch again'
     : current.id === 'letter'
-      ? 'One last thing'
+      ? 'Play the video'
       : 'Continue';
 
   const renderScene = () => {
     switch (current.id) {
-      case 'tree':
-        return (
-          <BirthdayBlossomTree
-            name={theirName}
-            age={turningAge}
-            onOpen={goNext}
-          />
-        );
+      case 'intro':
+        return <GiftIntroScene onNext={goNext} theirName={theirName} />;
 
       case 'cake':
         return <CakeScene cake={cake} />;
@@ -1551,44 +1821,12 @@ function GiftReveal({ data }) {
       case 'letter':
         return <LetterScene letter={letter} yourName={yourName} />;
 
+      case 'video':
+        return <VideoScene onNext={goNext} theirName={theirName} />;
+
       case 'finale':
       default:
-        return (
-          <>
-            <motion.div variants={childVariants} className="flex justify-center">
-              <motion.span
-                className="text-7xl"
-                animate={{ scale: [1, 1.15, 1] }}
-                transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-              >
-                💖
-              </motion.span>
-            </motion.div>
-            <motion.h2
-              variants={childVariants}
-              className="mt-6 font-serif text-4xl font-bold tracking-tight text-[#A61731] sm:text-5xl"
-            >
-              Hope this made you smile
-            </motion.h2>
-            <motion.p variants={childVariants} className="mt-4 text-base text-[#6E6365]">
-              Happy Birthday, {theirName || 'star'} — here&apos;s to an amazing year ahead.
-            </motion.p>
-            {yourName && (
-              <motion.p
-                variants={childVariants}
-                className="mt-8 font-serif text-2xl italic text-[#1E1E1E]"
-              >
-                With love, {yourName}
-              </motion.p>
-            )}
-            <motion.p
-              variants={childVariants}
-              className="mt-10 text-xs uppercase tracking-[0.3em] text-[#B5A9AB]"
-            >
-              Made with love
-            </motion.p>
-          </>
-        );
+        return <FinaleScene theirName={theirName} yourName={yourName} />;
     }
   };
 
@@ -1597,9 +1835,9 @@ function GiftReveal({ data }) {
       <Confetti />
       <FloatingDecor />
       <GiftSideDecor name={theirName} />
-      <MusicPlayer />
+      <MusicPlayer muted={current.id === 'intro' || current.id === 'video'} />
 
-      {/* tree is the first reveal scene */}
+      {/* the gift wish video is the first reveal scene */}
 
       {/* Progress dots */}
       <div className="relative z-10 mx-auto flex w-full max-w-3xl items-center justify-center gap-2 px-6 pt-8">
@@ -1644,7 +1882,7 @@ function GiftReveal({ data }) {
       </div>
 
       {/* Controls */}
-      {current.id !== 'tree' && <div className="relative z-10 mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-6 pb-10">
+      <div className="relative z-10 mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-6 pb-10">
         <button
           type="button"
           onClick={goPrev}
@@ -1663,7 +1901,7 @@ function GiftReveal({ data }) {
           {nextLabel}
           <span aria-hidden="true">{isLast ? '↻' : '→'}</span>
         </button>
-      </div>}
+      </div>
     </div>
   );
 }
