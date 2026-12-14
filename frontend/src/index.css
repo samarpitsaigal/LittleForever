@@ -3,6 +3,7 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: "Fraunces", ui-serif, Georgia, "Times New Roman", serif;
+  --font-script: "Shantell Sans", "Comic Sans MS", cursive;
 
   --animate-gradient-x: gradient-x 4s ease infinite;
   --animate-float-soft: float-soft 4s ease-in-out infinite;
