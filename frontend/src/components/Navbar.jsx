@@ -14,7 +14,7 @@ const categories = [
 ]
 
 const Navbar = () => {
-  const { launchBirthday } = useBirthdayLaunch()
+  const { launchBirthday, launchAnniversary } = useBirthdayLaunch()
 
   return (
     <header className="sticky top-0 z-50 border-b border-dotted border-pink-200 bg-white/90 backdrop-blur">
@@ -53,26 +53,36 @@ const Navbar = () => {
         </div>
 
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-4 [scrollbar-width:none]">
-          {categories.map((category) => (
-            <Link
-              key={category}
-              to={category === 'Birthday' ? '/birthday' : '/'}
-              onClick={
-                category === 'Birthday'
+          {categories.map((category) => {
+            const to =
+              category === 'Birthday' ? '/birthday' : category === 'Anniversary' ? '/anniversary' : '/'
+            const onClick =
+              category === 'Birthday'
+                ? (event) => {
+                    event.preventDefault()
+                    launchBirthday()
+                  }
+                : category === 'Anniversary'
                   ? (event) => {
                       event.preventDefault()
-                      launchBirthday()
+                      launchAnniversary()
                     }
                   : undefined
-              }
-              className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-pink-50 px-3.5 py-2 transition-colors hover:bg-pink-100"
-            >
-              <CiGift className="text-pink-500" />
-              <span className="whitespace-nowrap text-sm font-medium text-pink-700">
-                {category}
-              </span>
-            </Link>
-          ))}
+
+            return (
+              <Link
+                key={category}
+                to={to}
+                onClick={onClick}
+                className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-pink-50 px-3.5 py-2 transition-colors hover:bg-pink-100"
+              >
+                <CiGift className="text-pink-500" />
+                <span className="whitespace-nowrap text-sm font-medium text-pink-700">
+                  {category}
+                </span>
+              </Link>
+            )
+          })}
         </div>
       </div>
     </header>

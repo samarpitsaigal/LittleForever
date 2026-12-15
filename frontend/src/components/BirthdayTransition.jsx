@@ -23,7 +23,7 @@ const lineTransition = {
   pathLength: { duration: 0.85, delay: 0.15, ease: 'easeInOut' },
 };
 
-export default function BirthdayTransition({ onNavigate, onComplete }) {
+export default function BirthdayTransition({ onNavigate, onComplete, label = 'Preparing your birthday surprise' }) {
   const [phase, setPhase] = useState('enter');
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export default function BirthdayTransition({ onNavigate, onComplete }) {
       transition={{ duration: phase === 'exit' ? 0.6 : 0.2, ease: 'easeOut' }}
       role="status"
       aria-live="polite"
-      aria-label="Preparing your birthday surprise"
+      aria-label={label}
     >
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,#FFF7FA_0%,#FBE3EB_55%,#F6CADA_100%)]" />
 

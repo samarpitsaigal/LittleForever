@@ -3,6 +3,7 @@ import Home from './Pages/Home'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import Birthday from './Pages/Birthday'
+import Anniversary from './Pages/Anniversary'
 import GiftView from './Pages/GiftView'
 import { BirthdayLaunchProvider } from './components/BirthdayLaunchProvider'
 
@@ -10,15 +11,17 @@ function App() {
   const location = useLocation()
   const isGiftView =
     location.pathname === '/gift' || location.pathname.startsWith('/gift/')
+  const isWidePage = isGiftView || location.pathname === '/anniversary'
 
   return (
     <BirthdayLaunchProvider>
       <div className="min-h-screen bg-pink-50">
         {!isGiftView && <Navbar />}
-        <main className={isGiftView ? '' : 'mx-auto w-full max-w-7xl px-5 sm:px-8'}>
+        <main className={isWidePage ? '' : 'mx-auto w-full max-w-7xl px-5 sm:px-8'}>
           <Routes>
             <Route path='/' element={<Home />} />
             <Route path='/birthday' element={<Birthday/>} />
+            <Route path='/anniversary' element={<Anniversary/>} />
             <Route path='/gift' element={<GiftView />} />
             <Route path='/gift/:slug' element={<GiftView />} />
           </Routes>

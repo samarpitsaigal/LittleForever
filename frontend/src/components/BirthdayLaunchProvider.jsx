@@ -7,33 +7,46 @@ import { BirthdayLaunchContext } from './birthdayLaunchContext';
 export function BirthdayLaunchProvider({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [launching, setLaunching] = useState(false);
+  const [target, setTarget] = useState(null);
+
+  const launchTo = useCallback(
+    (path) => {
+      if (location.pathname === path) return;
+      setTarget(path);
+    },
+    [location.pathname]
+  );
 
   const launchBirthday = useCallback(() => {
-    if (location.pathname === '/birthday') {
-      return;
-    }
-    setLaunching(true);
-  }, [location.pathname]);
+    launchTo('/birthday');
+  }, [launchTo]);
 
-  const goToBirthday = useCallback(() => {
-    navigate('/birthday');
-  }, [navigate]);
+  const launchAnniversary = useCallback(() => {
+    launchTo('/anniversary');
+  }, [launchTo]);
+
+  const goToTarget = useCallback(() => {
+    if (target) navigate(target);
+  }, [navigate, target]);
 
   const finishLaunch = useCallback(() => {
-    setLaunching(false);
+    setTarget(null);
   }, []);
 
-  const value = useMemo(() => ({ launchBirthday }), [launchBirthday]);
+  const value = useMemo(
+    () => ({ launchBirthday, launchAnniversary }),
+    [launchBirthday, launchAnniversary]
+  );
 
   return (
     <BirthdayLaunchContext.Provider value={value}>
       {children}
       <AnimatePresence>
-        {launching && (
+        {target && (
           <BirthdayTransition
-            key="birthday-transition"
-            onNavigate={goToBirthday}
+            key={`launch-transition-${target}`}
+            label={target === '/anniversary' ? 'Preparing your anniversary surprise' : 'Preparing your birthday surprise'}
+            onNavigate={goToTarget}
             onComplete={finishLaunch}
           />
         )}
