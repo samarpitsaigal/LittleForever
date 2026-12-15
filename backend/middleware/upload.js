@@ -1,4 +1,4 @@
-import multer from 'multer'
+﻿import multer from 'multer'
 import path from 'node:path'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -23,7 +23,7 @@ const storage = multer.diskStorage({
   },
 })
 
-const fileFilter = (req, file, cb) => {
+const imageFilter = (req, file, cb) => {
   if (/^image\/(jpe?g|png|webp|gif)$/i.test(file.mimetype)) {
     cb(null, true)
   } else {
@@ -31,10 +31,32 @@ const fileFilter = (req, file, cb) => {
   }
 }
 
-const upload = multer({
+const audioFilter = (req, file, cb) => {
+  if (/^audio\/(webm|mpeg|mp4|ogg|wav|aac|x-m4a|mp3|m4a)$/i.test(file.mimetype) || file.mimetype === 'video/webm') {
+    cb(null, true)
+  } else {
+    cb(new Error('Only audio files (webm, mp3, m4a, wav, ogg) are allowed'))
+  }
+}
+
+const imageUpload = multer({
   storage,
-  fileFilter,
+  fileFilter: imageFilter,
   limits: { fileSize: 5 * 1024 * 1024, files: 5 },
 })
 
-export const uploadPhotos = upload.array('photos', 5)
+const anniversaryImageUpload = multer({
+  storage,
+  fileFilter: imageFilter,
+  limits: { fileSize: 5 * 1024 * 1024, files: 12 },
+})
+
+const voiceUpload = multer({
+  storage,
+  fileFilter: audioFilter,
+  limits: { fileSize: 15 * 1024 * 1024, files: 1 },
+})
+
+export const uploadPhotos = imageUpload.array('photos', 5)
+export const uploadAnniversaryPhotos = anniversaryImageUpload.array('photos', 12)
+export const uploadVoiceNote = voiceUpload.single('voice')

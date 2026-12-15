@@ -6,7 +6,7 @@ const links = ["Gifts", "How it works", "Help"]
 
 const categories = [
   "Birthday",
-  "Best friend",
+  "Girl Friend",
   "Anniversary",
   "Apology",
   "Photo puzzle",

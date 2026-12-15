@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { assetUrl, createGift, unlockGift, uploadPhotos } from '../api/birthday';
 import BirthdayTransition from '../components/BirthdayTransition';
@@ -2183,17 +2183,42 @@ function GiftReveal({ data }) {
 
 export { LockedGate, GiftReveal };
 
+// Draft is scoped to the current history entry (location.key is preserved on reload,
+// but a fresh visit from Home gets a new key -> empty form).
+const getDraftKey = (locationKey) => `birthday_draft_${locationKey || 'default'}`;
+const loadDraft = (draftKey) => {
+  if (typeof window === 'undefined') return null;
+  try {
+    localStorage.removeItem('birthday_draft_v1'); // old unscoped draft
+    return JSON.parse(localStorage.getItem(draftKey) || 'null');
+  } catch { return null; }
+};
+
 export default function Birthday() {
   const navigate = useNavigate();
-  const [currentStep, setCurrentStep] = useState(1);
-  const [formData, setFormData] = useState({
-    theirName: '',
-    yourName: '',
-    turningAge: '',
-    balloonMessages: ['', '', '', '', ''],
-    letter: '',
+  const location = useLocation();
+  const draftKey = getDraftKey(location.key);
+  const [initialDraft] = useState(() => loadDraft(draftKey));
+  const [currentStep, setCurrentStep] = useState(() => {
+    const n = Number(initialDraft?.step);
+    return n >= 1 && n <= 6 ? n : 1;
   });
-  const [selectedCake, setSelectedCake] = useState('');
+  const [formData, setFormData] = useState(() => {
+    const f = initialDraft?.formData || {};
+    const messages = Array.isArray(f.balloonMessages) && f.balloonMessages.length === 5
+      ? f.balloonMessages.map((m) => String(m ?? '').slice(0, 50))
+      : ['', '', '', '', ''];
+    return {
+      theirName: String(f.theirName ?? ''),
+      yourName: String(f.yourName ?? ''),
+      turningAge: String(f.turningAge ?? ''),
+      balloonMessages: messages,
+      letter: String(f.letter ?? '').slice(0, 2000),
+    };
+  });
+  const [selectedCake, setSelectedCake] = useState(() =>
+    String(initialDraft?.selectedCake ?? '')
+  );
   const [photos, setPhotos] = useState([]);
   const [suggestionWarning, setSuggestionWarning] = useState('');
   const [pin, setPin] = useState('');
@@ -2210,6 +2235,22 @@ export default function Birthday() {
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [revealedData, setRevealedData] = useState(null);
   const [celebrating, setCelebrating] = useState(false);
+
+  // Persist draft (step + form + cake + pass settings) so reload keeps the same step
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const draft = { step: currentStep, formData, selectedCake, pinLength, pinHint };
+      localStorage.setItem(draftKey, JSON.stringify(draft));
+    } catch { /* ignore storage errors */ }
+  }, [currentStep, formData, selectedCake, pinLength, pinHint, draftKey]);
+
+  useEffect(() => {
+    const len = Number(initialDraft?.pinLength);
+    if (len === 4 || len === 6) setPinLength(len);
+    if (typeof initialDraft?.pinHint === 'string') setPinHint(initialDraft.pinHint.slice(0, 60));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const isStep1Valid =
     formData.theirName.trim().length > 0 && formData.yourName.trim().length > 0;
@@ -2350,6 +2391,7 @@ export default function Birthday() {
         pinHint,
       });
 
+      try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
       setSlug(gift.slug);
       setGiftLocked(true);
       navigate(`/gift/${gift.slug}`, { state: { owner: true } });

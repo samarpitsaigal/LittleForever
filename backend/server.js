@@ -6,6 +6,7 @@ import cors from 'cors'
 
 import { connectDB } from './config/db.js'
 import birthdayRoutes from './routes/birthdayRoutes.js'
+import anniversaryRoutes from './routes/anniversaryRoutes.js'
 import { notFound, errorHandler } from './middleware/errorHandler.js'
 import { uploadDir } from './middleware/upload.js'
 
@@ -50,6 +51,7 @@ app.get('/api/health', (req, res) => {
 })
 
 app.use('/api/birthday', birthdayRoutes)
+app.use('/api/anniversary', anniversaryRoutes)
 
 // Optional: serve the built frontend for a single-service deploy.
 if (process.env.SERVE_CLIENT === 'true') {

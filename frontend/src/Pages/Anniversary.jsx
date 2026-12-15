@@ -1,5 +1,8 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import { createAnniversaryGift, uploadAnniversaryPhotos, uploadAnniversaryVoice } from '../api/anniversary'
+import { playChime, playClick, playPop, playTick } from '../utils/sfx'
 
 const SPARKS = Array.from({ length: 14 }).map((_, i) => ({
   id: i,
@@ -18,6 +21,24 @@ function fileToDataUrl(file) {
     reader.onerror = () => reject(new Error('Could not read image'))
     reader.readAsDataURL(file)
   })
+}
+
+function formatDuration(totalSeconds) {
+  const s = Math.max(0, Math.floor(totalSeconds))
+  const m = Math.floor(s / 60)
+  const rem = s % 60
+  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`
+}
+
+function pickAudioMime() {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') return ''
+  const candidates = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/ogg;codecs=opus',
+    'audio/mp4',
+  ]
+  return candidates.find((t) => MediaRecorder.isTypeSupported(t)) || ''
 }
 
 function FloatingLove() {
@@ -57,12 +78,16 @@ const STEPS = [
   { num: '01', label: 'Anniversary details' },
   { num: '02', label: 'Memories & before/after' },
   { num: '03', label: 'From your heart' },
+  { num: '04', label: 'Voice note' },
+  { num: '05', label: 'Lock it' },
 ]
 
 const STEP_META = {
   1: { heading: 'Make it personal', sub: 'Fill in the details you want to remember forever.' },
   2: { heading: 'Save your favorite moments', sub: 'Add memory photos and a before & after comparison.' },
   3: { heading: 'Words straight from your heart', sub: 'Share 5 reasons and a little note from the heart.' },
+  4: { heading: 'Leave a voice note', sub: 'Record a little message in your own voice — something they can replay forever.' },
+  5: { heading: 'Lock the gift', sub: 'Set a secret pass so only they can open it.' },
 }
 
 const REASON_SUGGESTIONS = [
@@ -198,21 +223,222 @@ function BeforeAfter({ beforeSrc, afterSrc }) {
   )
 }
 
+// Draft is scoped to the current history entry (location.key is preserved on reload,
+// but a fresh visit from Home gets a new key -> empty form).
+const getDraftKey = (locationKey) => `anniversary_draft_${locationKey || 'default'}`
+const loadDraft = (draftKey) => {
+  if (typeof window === 'undefined') return null
+  try {
+    localStorage.removeItem('anniversary_draft_v1') // old unscoped draft
+    return JSON.parse(localStorage.getItem(draftKey) || 'null')
+  } catch { return null }
+}
+
 export default function Anniversary() {
-  const [step, setStep] = useState(1)
-  const [form, setForm] = useState({
-    couple: '',
-    partner: '',
-    date: '',
-    years: '',
-    title: '',
-    note: '',
-    reasons: ['', '', '', '', ''],
+  const navigate = useNavigate()
+  const location = useLocation()
+  const draftKey = getDraftKey(location.key)
+  const [initialDraft] = useState(() => loadDraft(draftKey))
+  const [step, setStep] = useState(() => {
+    const n = Number(initialDraft?.step)
+    return n >= 1 && n <= 5 ? n : 1
+  })
+  const [form, setForm] = useState(() => {
+    const f = initialDraft?.form || {}
+    const reasons = Array.isArray(f.reasons) && f.reasons.length === 5
+      ? f.reasons.map((r) => String(r ?? '').slice(0, 70))
+      : ['', '', '', '', '']
+    return {
+      couple: String(f.couple ?? ''),
+      partner: String(f.partner ?? ''),
+      date: String(f.date ?? ''),
+      years: String(f.years ?? ''),
+      title: String(f.title ?? ''),
+      note: String(f.note ?? '').slice(0, 600),
+      reasons,
+    }
   })
   const [reasonWarning, setReasonWarning] = useState('')
   const [memories, setMemories] = useState([])
+  const [beforeFile, setBeforeFile] = useState(null)
+  const [afterFile, setAfterFile] = useState(null)
   const [beforeSrc, setBeforeSrc] = useState('')
   const [afterSrc, setAfterSrc] = useState('')
+
+  // Lock / save
+  const [pin, setPin] = useState('')
+  const [pinLength, setPinLength] = useState(4)
+  const [pinHint, setPinHint] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+
+  // Persist draft (step + form + hint/pinLength) so reload keeps the same step
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      const draft = { step, form, pinLength, pinHint }
+      localStorage.setItem(draftKey, JSON.stringify(draft))
+    } catch { /* ignore storage errors */ }
+  }, [step, form, pinLength, pinHint, draftKey])
+
+  useEffect(() => {
+    const len = Number(initialDraft?.pinLength)
+    if (len === 4 || len === 6) setPinLength(len)
+    if (typeof initialDraft?.pinHint === 'string') setPinHint(initialDraft.pinHint.slice(0, 60))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Voice note state
+  const [voiceUrl, setVoiceUrl] = useState('')
+  const [isRecording, setIsRecording] = useState(false)
+  const [recordSeconds, setRecordSeconds] = useState(0)
+  const [recordError, setRecordError] = useState('')
+  const [isPlayingVoice, setIsPlayingVoice] = useState(false)
+  const mediaRecorderRef = useRef(null)
+  const chunksRef = useRef([])
+  const timerRef = useRef(null)
+  const streamRef = useRef(null)
+  const audioRef = useRef(null)
+  const voiceBlobRef = useRef(null)
+  const voiceMimeRef = useRef('')
+
+  const stopStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
+    }
+  }
+
+  const clearTimer = () => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      clearTimer()
+      stopStream()
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try { mediaRecorderRef.current.stop() } catch { /* ignore */ }
+      }
+      if (voiceUrl) URL.revokeObjectURL(voiceUrl)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const startRecording = async () => {
+    playClick()
+    setRecordError('')
+    if (audioRef.current) { audioRef.current.pause(); audioRef.current.currentTime = 0 }
+    setIsPlayingVoice(false)
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setRecordError('Voice recording is not supported in this browser.')
+      return
+    }
+    if (typeof MediaRecorder === 'undefined') {
+      setRecordError('Voice recording is not supported in this browser.')
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      streamRef.current = stream
+      const mime = pickAudioMime()
+      const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream)
+      chunksRef.current = []
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunksRef.current.push(e.data)
+      }
+      recorder.onstop = () => {
+        const mime = recorder.mimeType || 'audio/webm'
+        const blob = new Blob(chunksRef.current, { type: mime })
+        voiceBlobRef.current = blob
+        voiceMimeRef.current = mime
+        const url = URL.createObjectURL(blob)
+        setVoiceUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev)
+          return url
+        })
+        chunksRef.current = []
+        stopStream()
+        clearTimer()
+        setIsRecording(false)
+      }
+      recorder.onerror = () => {
+        setRecordError('Something went wrong while recording. Please try again.')
+        setIsRecording(false)
+        clearTimer()
+        stopStream()
+      }
+      mediaRecorderRef.current = recorder
+      setRecordSeconds(0)
+      recorder.start(250)
+      setIsRecording(true)
+      timerRef.current = setInterval(() => {
+        setRecordSeconds((s) => s + 1)
+      }, 1000)
+    } catch (err) {
+      stopStream()
+      const name = err?.name || ''
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        setRecordError('Microphone permission was denied. Please allow mic access and try again.')
+      } else if (name === 'NotFoundError') {
+        setRecordError('No microphone found. Please connect a mic and try again.')
+      } else {
+        setRecordError('Could not start recording. Please try again.')
+      }
+    }
+  }
+
+  const stopRecording = () => {
+    playClick()
+    const rec = mediaRecorderRef.current
+    if (rec && rec.state !== 'inactive') {
+      try { rec.stop() } catch { /* ignore */ }
+    } else {
+      setIsRecording(false)
+      clearTimer()
+      stopStream()
+    }
+  }
+
+  const resetVoice = () => {
+    playClick()
+    if (isRecording) {
+      const rec = mediaRecorderRef.current
+      if (rec) rec.onstop = null
+      if (rec && rec.state !== 'inactive') { try { rec.stop() } catch { /* ignore */ } }
+      clearTimer()
+      stopStream()
+      setIsRecording(false)
+    }
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current.currentTime = 0
+    }
+    setIsPlayingVoice(false)
+    setVoiceUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev)
+      return ''
+    })
+    voiceBlobRef.current = null
+    voiceMimeRef.current = ''
+    setRecordSeconds(0)
+    setRecordError('')
+  }
+
+  const togglePlayVoice = () => {
+    playClick()
+    const el = audioRef.current
+    if (!el) return
+    if (el.paused) {
+      el.play().then(() => setIsPlayingVoice(true)).catch(() => setIsPlayingVoice(false))
+    } else {
+      el.pause()
+      setIsPlayingVoice(false)
+    }
+  }
 
   const heading = useMemo(() => {
     const a = form.couple.trim()
@@ -223,9 +449,13 @@ export default function Anniversary() {
   }, [form.couple, form.partner])
 
   const meta = STEP_META[step] || STEP_META[1]
-  const onChange = (key) => (e) => setForm((p) => ({ ...p, [key]: e.target.value }))
+  const onChange = (key) => (e) => {
+    playTick()
+    setForm((p) => ({ ...p, [key]: e.target.value }))
+  }
 
   const handleReasonChange = (index, value) => {
+    playTick()
     setReasonWarning('')
     setForm((p) => {
       const reasons = [...p.reasons]
@@ -240,6 +470,7 @@ export default function Anniversary() {
       setReasonWarning('All 5 reason boxes are filled. Clear one to add a suggestion.')
       return
     }
+    playPop()
     setReasonWarning('')
     setForm((p) => {
       const reasons = [...p.reasons]
@@ -249,6 +480,7 @@ export default function Anniversary() {
   }
 
   const handleNoteSuggestion = (text) => {
+    playPop()
     setForm((p) => ({ ...p, note: text.slice(0, 600) }))
   }
 
@@ -259,19 +491,115 @@ export default function Anniversary() {
     for (const file of files.slice(0, 12 - memories.length)) {
       // eslint-disable-next-line no-await-in-loop
       const src = await fileToDataUrl(file)
-      next.push({ id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`, src, name: file.name })
+      next.push({ id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`, src, name: file.name, file })
     }
     setMemories((prev) => [...prev, ...next].slice(0, 12))
+    if (next.length) playPop()
     e.target.value = ''
   }
 
-  const removeMemory = (id) => setMemories((prev) => prev.filter((m) => m.id !== id))
-  const onBefore = async (e) => { const f = e.target.files?.[0]; if (f) setBeforeSrc(await fileToDataUrl(f)) }
-  const onAfter = async (e) => { const f = e.target.files?.[0]; if (f) setAfterSrc(await fileToDataUrl(f)) }
+  const removeMemory = (id) => {
+    playClick()
+    setMemories((prev) => prev.filter((m) => m.id !== id))
+  }
+  const onBefore = async (e) => { const f = e.target.files?.[0]; if (f) { playPop(); setBeforeFile(f); setBeforeSrc(await fileToDataUrl(f)) } }
+  const onAfter = async (e) => { const f = e.target.files?.[0]; if (f) { playPop(); setAfterFile(f); setAfterSrc(await fileToDataUrl(f)) } }
 
-  const goStep = (n) => setStep(n)
-  const next = () => setStep((p) => Math.min(3, p + 1))
-  const back = () => setStep((p) => Math.max(1, p - 1))
+  const handlePinChange = (value) => {
+    playTick()
+    setPin(value.replace(/\D/g, '').slice(0, pinLength))
+  }
+  const handlePinLengthChange = (len) => {
+    playClick()
+    setPinLength(len)
+    setPin((prev) => prev.slice(0, len))
+  }
+
+  const isStep1Valid = form.couple.trim().length > 0 && form.partner.trim().length > 0
+  const isStep3Valid = form.reasons.every((r) => r.trim().length > 0)
+  const isStep5Valid = pin.length === pinLength
+
+  const canContinue =
+    (step === 1 && isStep1Valid) ||
+    step === 2 ||
+    (step === 3 && isStep3Valid) ||
+    step === 4 ||
+    (step === 5 && isStep5Valid)
+
+  const lockGift = async () => {
+    setIsSaving(true)
+    setSaveError('')
+    try {
+      let uploadedMemories = []
+      if (memories.length) {
+        const uploaded = await uploadAnniversaryPhotos(memories.map((m) => m.file))
+        uploadedMemories = uploaded.map((p) => ({ url: p.url, filename: p.filename }))
+      }
+
+      let beforePhoto = null
+      let afterPhoto = null
+      if (beforeFile) {
+        const [uploaded] = await uploadAnniversaryPhotos([beforeFile])
+        beforePhoto = { url: uploaded.url, filename: uploaded.filename }
+      }
+      if (afterFile) {
+        const [uploaded] = await uploadAnniversaryPhotos([afterFile])
+        afterPhoto = { url: uploaded.url, filename: uploaded.filename }
+      }
+
+      let voiceNote = { url: '', filename: '', mimeType: '', durationSeconds: 0 }
+      if (voiceBlobRef.current) {
+        const mime = voiceMimeRef.current || voiceBlobRef.current.type || 'audio/webm'
+        const ext = mime.includes('mp4') || mime.includes('m4a') ? 'm4a' : mime.includes('ogg') ? 'ogg' : mime.includes('wav') ? 'wav' : 'webm'
+        const file = new File([voiceBlobRef.current], `voice-note.${ext}`, { type: mime })
+        const uploadedVoice = await uploadAnniversaryVoice(file, recordSeconds)
+        voiceNote = {
+          url: uploadedVoice.url,
+          filename: uploadedVoice.filename,
+          mimeType: uploadedVoice.mimeType || mime,
+          durationSeconds: recordSeconds,
+        }
+      }
+
+      const gift = await createAnniversaryGift({
+        coupleName: form.couple,
+        partnerName: form.partner,
+        anniversaryDate: form.date,
+        yearsTogether: form.years,
+        title: form.title,
+        memories: uploadedMemories,
+        beforePhoto,
+        afterPhoto,
+        reasons: form.reasons,
+        loveNote: form.note,
+        voiceNote,
+        pin,
+        pinLength,
+        pinHint,
+      })
+
+      try { localStorage.removeItem(draftKey) } catch { /* ignore */ }
+      navigate(`/anniversary/gift/${gift.slug}`, { state: { owner: true } })
+    } catch (err) {
+      setSaveError(err.message || 'Could not lock the gift. Please try again.')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleNext = async () => {
+    if (!canContinue || isSaving) return
+    playChime()
+    if (step === 5) {
+      await lockGift()
+      return
+    }
+    setStep((p) => Math.min(5, p + 1))
+  }
+
+  const goStep = (n) => { playClick(); setStep(n) }
+  const next = handleNext
+  const back = () => { playClick(); setStep((p) => Math.max(1, p - 1)) }
 
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#FAF7F5] text-[#1E1E1E]">
@@ -290,7 +618,7 @@ export default function Anniversary() {
             <span className="font-serif text-7xl sm:text-8xl font-bold tracking-tight text-[#A61731] leading-none">
               {String(step).padStart(2, '0')}
             </span>
-            <span className="text-sm font-medium text-[#8C7B7E]">/ 03</span>
+            <span className="text-sm font-medium text-[#8C7B7E]">/ 05</span>
           </div>
 
           <h1 className="mt-5 font-serif text-3xl sm:text-4xl font-bold text-[#1E1E1E] tracking-tight">
@@ -330,6 +658,16 @@ export default function Anniversary() {
 
       <main className="lg:col-span-7 flex flex-col justify-between px-8 py-10 sm:px-16 sm:py-12">
         <div className="max-w-2xl w-full pt-2">
+          {step > 1 && (
+            <button
+              type="button"
+              onClick={back}
+              disabled={isSaving}
+              className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#EBCFD7] bg-white px-4 py-2 text-sm font-medium text-[#7A4355] transition hover:bg-[#FFF7F9] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <span aria-hidden="true">←</span> Back
+            </button>
+          )}
           <AnimatePresence mode="wait">
             {step === 1 && (
               <motion.div key="step-1" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }}>
@@ -388,7 +726,7 @@ export default function Anniversary() {
                   </div>
                   <div className="mt-6"><BeforeAfter beforeSrc={beforeSrc} afterSrc={afterSrc} /></div>
                   <div className="mt-4">
-                    <button type="button" onClick={() => { setBeforeSrc(''); setAfterSrc(''); }} className="rounded-full border border-[#EBCFD7] bg-white px-5 py-2.5 text-sm font-semibold text-[#7A4355] transition hover:bg-[#FFF7F9]">Clear comparison</button>
+                    <button type="button" onClick={() => { playClick(); setBeforeSrc(''); setAfterSrc(''); setBeforeFile(null); setAfterFile(null); }} className="rounded-full border border-[#EBCFD7] bg-white px-5 py-2.5 text-sm font-semibold text-[#7A4355] transition hover:bg-[#FFF7F9]">Clear comparison</button>
                   </div>
                 </div>
               </motion.div>
@@ -433,17 +771,202 @@ export default function Anniversary() {
                 </div>
               </motion.div>
             )}
+
+            {step === 4 && (
+              <motion.div key="step-4" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }}>
+                <p className="text-sm font-medium text-[#6E6365] mb-5">Record a voice note for them</p>
+
+                <div className="max-w-xl rounded-3xl border border-[#ECD7DD] bg-gradient-to-b from-[#FFF9FA] to-[#FFF3F5] p-6 sm:p-8 shadow-[0_10px_30px_-18px_rgba(120,50,70,0.25)]">
+                  <div className="flex items-center gap-4">
+                    <div className={`relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full ${isRecording ? 'bg-[#FBE1E7]' : 'bg-[#FBE8ED]'} text-[#C81E4C]`}>
+                      {isRecording && (
+                        <span className="absolute inset-0 rounded-full border-2 border-[#E89AAF] animate-ping opacity-60" aria-hidden="true" />
+                      )}
+                      <svg viewBox="0 0 24 24" className="relative h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" />
+                        <path d="M19 11a7 7 0 0 1-14 0" />
+                        <path d="M12 18v3" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="font-serif text-2xl font-bold text-[#5A2D3A]">
+                        {isRecording ? 'Recording...' : voiceUrl ? 'Your voice note is ready' : 'A message in your voice'}
+                      </p>
+                      <p className="mt-1 text-sm text-[#7A666B]">
+                        {isRecording
+                          ? 'Speak from the heart. Tap stop when you are done.'
+                          : voiceUrl
+                            ? 'Listen back, or record again if you want to change it.'
+                            : 'Say something sweet — a wish, a memory, or just “I love you”.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex items-center gap-4">
+                    <div className="flex items-center gap-2 rounded-full bg-white/80 px-4 py-2 border border-[#F0DEE3]">
+                      <span className={`inline-block h-2.5 w-2.5 rounded-full ${isRecording ? 'bg-[#D83A5A] animate-pulse' : voiceUrl ? 'bg-[#C07A8A]' : 'bg-[#D8C7CB]'}`} aria-hidden="true" />
+                      <span className="font-mono text-lg font-semibold tabular-nums text-[#5A2D3A]">{formatDuration(recordSeconds)}</span>
+                    </div>
+                    {isRecording && <span className="text-xs font-medium uppercase tracking-[0.18em] text-[#C45C74]">Live</span>}
+                  </div>
+
+                  <div className="mt-6 flex flex-wrap items-center gap-3">
+                    {!isRecording ? (
+                      <button
+                        type="button"
+                        onClick={startRecording}
+                        className="inline-flex items-center gap-2 rounded-full bg-[#C81E4C] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#B01840] active:scale-95"
+                      >
+                        <span className="inline-block h-2.5 w-2.5 rounded-full bg-white" aria-hidden="true" />
+                        {voiceUrl ? 'Record again' : 'Start recording'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={stopRecording}
+                        className="inline-flex items-center gap-2 rounded-full bg-[#5A2D3A] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#472430] active:scale-95"
+                      >
+                        <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-white" aria-hidden="true" />
+                        Stop recording
+                      </button>
+                    )}
+
+                    {voiceUrl && !isRecording && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={togglePlayVoice}
+                          className="inline-flex items-center gap-2 rounded-full border border-[#EBCFD7] bg-white px-5 py-3 text-sm font-semibold text-[#7A3E52] transition hover:bg-[#FFF7F9]"
+                        >
+                          {isPlayingVoice ? (
+                            <>
+                              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="3" height="14" rx="1" /><rect x="13" y="5" width="3" height="14" rx="1" /></svg>
+                              Pause
+                            </>
+                          ) : (
+                            <>
+                              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10-6.5L8 5.5Z" /></svg>
+                              Play
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={resetVoice}
+                          className="inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-medium text-[#8A6A72] transition hover:bg-[#FBECEF] hover:text-[#A03A58]"
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {recordError && (
+                    <p className="mt-4 rounded-xl border border-[#F2D6DC] bg-white/70 px-4 py-3 text-sm text-[#B0465E]" role="alert">
+                      {recordError}
+                    </p>
+                  )}
+
+                  {voiceUrl && (
+                    <audio
+                      ref={audioRef}
+                      src={voiceUrl}
+                      className="hidden"
+                      onEnded={() => setIsPlayingVoice(false)}
+                      onPause={() => setIsPlayingVoice(false)}
+                      onPlay={() => setIsPlayingVoice(true)}
+                    />
+                  )}
+
+                  <p className="mt-6 text-xs text-[#9A7E86]">
+                    Tip: keep it short and real — even 10 seconds means a lot. You can re-record anytime before locking.
+                  </p>
+                </div>
+              </motion.div>
+            )}
+
+            {step === 5 && (
+              <motion.div key="step-5" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }}>
+                <p className="text-sm font-medium text-[#6E6365] mb-5">Set a secret pass so only they can open it</p>
+
+                <div className="max-w-lg">
+                  <div className="mb-5">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#8E8583]">Pass length</p>
+                    <div className="inline-flex rounded-xl border border-[#E5DFDB] bg-[#F5F1EE] p-1">
+                      {[4, 6].map((len) => (
+                        <button
+                          key={len}
+                          type="button"
+                          onClick={() => handlePinLengthChange(len)}
+                          className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${pinLength === len ? 'bg-[#C81E4C] text-white shadow-sm' : 'text-[#6E6365] hover:text-[#A61731]'}`}
+                        >
+                          {len} digits
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="relative pt-5">
+                    <label htmlFor="pin" className="absolute top-0 left-0 inline-block rounded-t-lg border border-b-0 border-[#E5DFDB] bg-[#F2EDE9] px-3 py-1 text-xs font-medium text-[#C81E4C]">
+                      Secret pass
+                    </label>
+                    <input
+                      id="pin"
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="new-password"
+                      value={pin}
+                      onChange={(e) => handlePinChange(e.target.value)}
+                      maxLength={pinLength}
+                      placeholder={'•'.repeat(pinLength)}
+                      className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-center text-lg font-semibold tracking-[0.5em] text-[#1E1E1E] placeholder-[#C9BFBF] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
+                    />
+                  </div>
+                  <p className="mt-2 text-right text-xs font-medium tabular-nums text-[#8E8583]">{pin.length}/{pinLength} digits</p>
+
+                  <div className="relative mt-4 pt-5">
+                    <label htmlFor="pinHint" className="absolute top-0 left-0 inline-block rounded-t-lg border border-b-0 border-[#E5DFDB] bg-[#F2EDE9] px-3 py-1 text-xs font-medium text-[#C81E4C]">
+                      Hint <span className="font-normal text-[#8E8583]">(optional)</span>
+                    </label>
+                    <input
+                      id="pinHint"
+                      type="text"
+                      value={pinHint}
+                      onChange={(e) => setPinHint(e.target.value.slice(0, 60))}
+                      placeholder="e.g. Our anniversary month"
+                      className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
+                    />
+                  </div>
+
+                  <div className="mt-6 flex items-start gap-3 rounded-xl border border-[#E7D8DA] bg-[#FBF6F7] px-4 py-3 text-sm text-[#6E6365]">
+                    <span className="mt-0.5 shrink-0 text-[#C81E4C]" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="5" y="10" width="14" height="10" rx="2.2" />
+                        <path d="M8 10V7a4 4 0 1 1 8 0v3" />
+                        <circle cx="12" cy="15" r="1" fill="currentColor" stroke="none" />
+                      </svg>
+                    </span>
+                    <p>Your gift will be locked. Only someone who enters this pass can open the surprise.</p>
+                  </div>
+                </div>
+              </motion.div>
+            )}
           </AnimatePresence>
         </div>
 
         <div className="mt-12 flex max-w-2xl items-center justify-between gap-4 border-t border-[#EAE2DE] pt-8">
-          <button type="button" onClick={back} disabled={step === 1} className="text-sm font-medium text-[#6E6365] transition-colors hover:text-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40">← Back</button>
-          <div className="flex items-center gap-3">
-            {step === 3 ? (
-              <span className="text-sm font-medium text-[#A03A58]">All set — your anniversary page is ready ✨</span>
-            ) : (
-              <button type="button" onClick={next} className="inline-flex items-center gap-2 rounded-full bg-[#C81E4C] px-7 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#B01840] active:scale-95">Next <span aria-hidden="true">→</span></button>
-            )}
+          <button type="button" onClick={back} disabled={step === 1 || isSaving} className="text-sm font-medium text-[#6E6365] transition-colors hover:text-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40">← Back</button>
+          <div className="flex flex-col items-end gap-2">
+            {saveError && <p className="text-sm font-medium text-[#C81E4C]" role="alert">{saveError}</p>}
+            <button
+              type="button"
+              onClick={next}
+              disabled={!canContinue || isSaving}
+              className={`inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold shadow-sm transition-all active:scale-95 ${canContinue && !isSaving ? 'bg-[#C81E4C] text-white hover:bg-[#B01840]' : 'bg-[#E5E0DD] text-[#9E9795] cursor-not-allowed'}`}
+            >
+              <span>{isSaving ? 'Locking...' : step === 5 ? 'Lock the gift' : 'Next'}</span>
+              {!isSaving && <span aria-hidden="true">{step === 5 ? '🔒' : '→'}</span>}
+            </button>
           </div>
         </div>
       </main>
