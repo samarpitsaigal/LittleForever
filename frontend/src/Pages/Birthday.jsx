@@ -1264,7 +1264,7 @@ function PhotoScene({ photos }) {
         variants={childVariants}
         className="text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
       >
-        Our memories
+        A special memory
       </motion.p>
       <motion.h2
         variants={childVariants}
@@ -1273,34 +1273,80 @@ function PhotoScene({ photos }) {
         Moments we treasure
       </motion.h2>
 
-      <div
-        className={`mx-auto mt-8 grid max-w-lg gap-3 ${
-          photos.length === 1 ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'
-        }`}
-      >
-        {photos.map((photo, i) => (
-          <motion.button
-            key={photo.id || photo.filename || photo.url || i}
-            type="button"
-            variants={childVariants}
-            onClick={() => setActive(i)}
-            whileHover={{ scale: 1.04, rotate: i % 2 ? 1.5 : -1.5 }}
-            className={`group relative overflow-hidden rounded-2xl border-4 border-white bg-[#F5F1EE] shadow-md ${
-              photos.length === 1 ? 'mx-auto aspect-square w-full max-w-sm' : 'aspect-square'
-            }`}
-          >
-            <img
-              src={photoSrc(photo)}
-              alt={photo.name || `Memory ${i + 1}`}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-            <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent p-2 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
-              Tap to view
-            </span>
-          </motion.button>
-        ))}
-      </div>
+      <motion.div variants={childVariants} className="mx-auto mt-8 w-full max-w-3xl">
+        <div className="relative mx-auto h-10 w-[92%]">
+          <div className="absolute left-0 right-0 top-5 h-[3px] rounded-full bg-gradient-to-r from-[#D8B08A] via-[#C89A6A] to-[#D8B08A] shadow-[0_1px_2px_rgba(120,70,30,0.25)]" />
+          <div className="absolute -left-1 top-[14px] h-4 w-4 rounded-full bg-[#C89A6A] shadow-sm" />
+          <div className="absolute -right-1 top-[14px] h-4 w-4 rounded-full bg-[#C89A6A] shadow-sm" />
+          <svg className="pointer-events-none absolute left-0 top-5 h-6 w-full overflow-visible" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,0 Q50,18 100,0" fill="none" stroke="rgba(200,154,106,0.35)" strokeWidth="1.5" />
+          </svg>
+        </div>
+
+        <div className="mx-auto -mt-1 flex w-full flex-wrap items-start justify-center gap-4 px-2 sm:gap-6">
+          {photos.map((photo, i) => {
+            const swing = i % 2 === 0 ? 2.2 : -2.2;
+            const delay = i * 0.18;
+            const duration = 2.8 + (i % 3) * 0.35;
+            const dropDelay = 0.15 + i * 0.12;
+
+            return (
+              <motion.div
+                key={photo.id || photo.filename || photo.url || i}
+                className="relative flex flex-col items-center"
+                initial={{ opacity: 0, y: -40 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: dropDelay, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <motion.div
+                  className="flex flex-col items-center"
+                  style={{ transformOrigin: 'top center' }}
+                  animate={{ rotate: [swing, -swing, swing] }}
+                  transition={{ duration, delay, repeat: Infinity, ease: 'easeInOut' }}
+                >
+                  <div className="relative flex flex-col items-center">
+                    <span className="block h-8 w-px bg-[#B9936A]/80 sm:h-10" />
+                    <span className="relative -mt-px flex h-4 w-6 items-center justify-center rounded-sm bg-gradient-to-b from-[#F2D6A6] to-[#D4A95E] shadow-[0_1px_2px_rgba(0,0,0,0.25)]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#FFF6DD]" />
+                    </span>
+                  </div>
+
+                  <motion.button
+                    type="button"
+                    onClick={() => setActive(i)}
+                    whileHover={{ scale: 1.04, rotate: 0 }}
+                    whileTap={{ scale: 0.98 }}
+                    className={`group relative -mt-1 overflow-hidden rounded-md border-[5px] border-white bg-[#F5F1EE] shadow-[0_10px_24px_rgba(30,20,20,0.18)] ${photos.length === 1 ? 'h-64 w-52 sm:h-80 sm:w-64' : 'h-44 w-36 sm:h-56 sm:w-44'}`}
+                    aria-label={`Open memory ${i + 1}`}
+                  >
+                    <img
+                      src={photoSrc(photo)}
+                      alt={photo.name || `Memory ${i + 1}`}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-white/10" />
+                    <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-2 pb-2 pt-6 text-[10px] font-medium tracking-wide text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                      Tap to view
+                    </span>
+                  </motion.button>
+
+                  <div className="mt-2 h-2 w-2/3 rounded-full bg-black/10 blur-[3px]" />
+                </motion.div>
+              </motion.div>
+            );
+          })}
+        </div>
+
+        <motion.p
+          className="mt-5 text-center text-xs font-medium tracking-wide text-[#8A5A67]"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.8 }}
+        >
+          Tap a photo to see it up close
+        </motion.p>
+      </motion.div>
 
       {createPortal(
         <AnimatePresence>
