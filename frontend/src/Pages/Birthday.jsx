@@ -572,7 +572,7 @@ function BalloonScene({ messages }) {
         Tap a balloon to pop it
       </motion.h2>
 
-      <div className="mx-auto mt-6 flex min-h-[180px] max-w-2xl flex-wrap items-end justify-center gap-x-8 gap-y-3 sm:gap-x-10">
+      <div className="mx-auto mt-4 flex min-h-[150px] max-w-2xl flex-wrap items-end justify-center gap-x-5 gap-y-2 sm:gap-x-7">
         {messages.map((msg, i) => {
           const isPopped = popped[i];
           const burst = bursts.find((b) => b.index === i);
@@ -645,7 +645,7 @@ function BalloonScene({ messages }) {
         })}
       </div>
 
-      <div className="mx-auto mt-3 w-full max-w-2xl">
+      <div className="mx-auto mt-1 w-full max-w-2xl">
         {revealed.length === 0 ? (
           <motion.p
             initial={{ opacity: 0 }}
@@ -1119,7 +1119,7 @@ function GiftIntroScene({ onNext, theirName }) {
   }, []);
 
   return (
-    <div className="relative mx-auto w-full max-w-md px-1">
+    <div className="relative mx-auto flex w-full max-w-lg flex-col items-center px-1 pt-6 sm:pt-10">
       <div
         className="pointer-events-none absolute -inset-6 rounded-[3rem] bg-[#F3C9D4]/50 blur-3xl"
         aria-hidden="true"
@@ -1127,18 +1127,18 @@ function GiftIntroScene({ onNext, theirName }) {
 
       <motion.p
         variants={childVariants}
-        className="relative text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
+        className="relative text-center text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
       >
         A birthday wish, just for you
       </motion.p>
 
       <motion.div
         variants={childVariants}
-        className="relative mx-auto mt-4 w-fit max-w-full overflow-hidden rounded-3xl border-4 border-white/80 bg-[#1E1E1E] shadow-[0_30px_70px_-25px_rgba(120,80,50,0.6)]"
+        className="relative mx-auto mt-5 w-fit max-w-full overflow-hidden rounded-3xl border-4 border-white/80 bg-[#1E1E1E] shadow-[0_30px_70px_-25px_rgba(120,80,50,0.6)]"
       >
         <video
           ref={videoRef}
-          className="block h-[42vh] max-h-[520px] w-auto max-w-full object-contain sm:h-[50vh] md:h-[54vh]"
+          className="block h-[50vh] max-h-[620px] w-auto max-w-full object-contain sm:h-[58vh] md:h-[62vh]"
           src="/video/gift.mp4"
           playsInline
           controls
@@ -1190,7 +1190,7 @@ function VideoScene({ onNext, theirName }) {
   }, []);
 
   return (
-    <>
+    <div className="flex w-full flex-col items-center pt-4 sm:pt-8">
       <motion.p
         variants={childVariants}
         className="text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
@@ -1200,11 +1200,11 @@ function VideoScene({ onNext, theirName }) {
 
       <motion.div
         variants={childVariants}
-        className="relative mx-auto mt-4 w-fit max-w-full overflow-hidden rounded-2xl border border-white/70 bg-[#1E1E1E] shadow-[0_26px_60px_-24px_rgba(120,80,50,0.55)]"
+        className="relative mx-auto mt-5 w-fit max-w-full overflow-hidden rounded-2xl border border-white/70 bg-[#1E1E1E] shadow-[0_26px_60px_-24px_rgba(120,80,50,0.55)]"
       >
         <video
           ref={videoRef}
-          className="block h-[40vh] max-h-[540px] w-auto max-w-full object-contain sm:h-[48vh] md:h-[52vh]"
+          className="block h-[50vh] max-h-[640px] w-auto max-w-full object-contain sm:h-[58vh] md:h-[62vh]"
           src="/video/happy.mp4"
           playsInline
           controls
@@ -1223,7 +1223,7 @@ function VideoScene({ onNext, theirName }) {
       <motion.p variants={childVariants} className="mt-1 text-xs text-[#B5A9AB]">
         {playing ? 'Video playing' : 'Tap play to watch'}
       </motion.p>
-    </>
+    </div>
   );
 }
 
