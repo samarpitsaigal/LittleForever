@@ -883,6 +883,229 @@ function LetterScene({ letter, yourName }) {
   );
 }
 
+function HeartArrowScene({ onNext }) {
+  const areaRef = useRef(null);
+  const [pull, setPull] = useState(0); // 0..1
+  const [phase, setPhase] = useState('ready'); // ready | aiming | flying | hit
+  const pullRef = useRef(0);
+  const phaseRef = useRef('ready');
+
+  useEffect(() => { pullRef.current = pull; }, [pull]);
+  useEffect(() => { phaseRef.current = phase; }, [phase]);
+
+  const launch = useCallback((power) => {
+    if (phaseRef.current !== 'aiming' && phaseRef.current !== 'ready') return;
+    const p = Math.max(0.25, Math.min(1, power ?? pullRef.current));
+    pullRef.current = p;
+    setPull(p);
+    setPhase('flying');
+    window.setTimeout(() => {
+      setPhase('hit');
+      window.setTimeout(() => {
+        onNext?.();
+      }, 1200);
+    }, 650);
+  }, [onNext]);
+
+  const onPointerDown = (e) => {
+    if (phaseRef.current === 'flying' || phaseRef.current === 'hit') return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setPhase('aiming');
+  };
+
+  const onPointerMove = (e) => {
+    if (phaseRef.current !== 'aiming') return;
+    const rect = areaRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const anchorX = rect.left + rect.width * 0.24;
+    const dx = anchorX - e.clientX;
+    const max = rect.width * 0.16;
+    const next = Math.max(0, Math.min(1, dx / max));
+    setPull(next);
+  };
+
+  const onPointerUp = () => {
+    if (phaseRef.current !== 'aiming') return;
+    if (pullRef.current < 0.18) {
+      setPull(0);
+      setPhase('ready');
+      return;
+    }
+    launch(pullRef.current);
+  };
+
+  const bowLeft = 8;
+  const arrowRest = 16;
+  const arrowTravel = 58;
+  const arrowLeft = arrowRest + (phase === 'flying' || phase === 'hit' ? arrowTravel : -pull * 8);
+
+  return (
+    <div className="mx-auto w-full max-w-3xl px-1">
+      <motion.p
+        variants={childVariants}
+        className="text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
+      >
+        A little love first
+      </motion.p>
+      <motion.h2
+        variants={childVariants}
+        className="mt-4 font-serif text-3xl font-bold text-[#1E1E1E] sm:text-4xl"
+      >
+        Pull the arrow, hit the heart
+      </motion.h2>
+      <motion.p variants={childVariants} className="mx-auto mt-3 max-w-sm text-sm text-[#6E6365]">
+        Hold the bow, pull back, and release.
+      </motion.p>
+
+      <motion.div
+        variants={childVariants}
+        ref={areaRef}
+        className="relative mx-auto mt-8 h-56 w-full max-w-3xl select-none overflow-visible sm:h-64"
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerLeave={onPointerUp}
+        style={{ touchAction: 'none' }}
+      >
+        {[
+          { l: 12, t: 14, d: 0 },
+          { l: 86, t: 18, d: 0.4 },
+          { l: 50, t: 82, d: 0.8 },
+          { l: 28, t: 74, d: 1.1 },
+        ].map((sp, i) => (
+          <motion.span
+            key={i}
+            className="pointer-events-none absolute text-[#E8A9B8]"
+            style={{ left: `${sp.l}%`, top: `${sp.t}%` }}
+            animate={{ opacity: [0.2, 0.9, 0.2], scale: [0.8, 1.2, 0.8] }}
+            transition={{ duration: 2.2, delay: sp.d, repeat: Infinity, ease: 'easeInOut' }}
+          >
+            ✦
+          </motion.span>
+        ))}
+
+        <div className="pointer-events-none absolute bottom-8 left-10 right-10 h-px bg-[#ECD6DC]/70" />
+
+        {/* Bow (hold target) */}
+        <div
+          className="absolute top-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing"
+          style={{ left: `${bowLeft}%` }}
+          onPointerDown={onPointerDown}
+        >
+          <motion.div
+            animate={phase === 'aiming' ? { scale: 1.02 } : { scale: 1 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+          >
+            <svg width="72" height="140" viewBox="0 0 90 170" aria-hidden="true" className="drop-shadow-[0_6px_10px_rgba(120,70,30,0.18)]">
+              <path d="M70 10 C15 45, 15 125, 70 160" fill="none" stroke="#C48A5A" strokeWidth="5" strokeLinecap="round" />
+              <path d="M70 10 C28 50, 28 120, 70 160" fill="none" stroke="#E2B98E" strokeWidth="2" strokeLinecap="round" />
+              <line x1="68" y1="12" x2={68 - pull * 26} y2="85" stroke="#D8CFCB" strokeWidth="1.8" />
+              <line x1={68 - pull * 26} y1="85" x2="68" y2="158" stroke="#D8CFCB" strokeWidth="1.8" />
+              <rect x="60" y="74" width="14" height="22" rx="4" fill="#A8643A" />
+            </svg>
+          </motion.div>
+          {(phase === 'ready' || phase === 'aiming') && (
+            <motion.div
+              className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-[#A61731] shadow-sm"
+              animate={{ y: [0, -2, 0], opacity: [0.85, 1, 0.85] }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              {phase === 'aiming' ? 'Release!' : 'Hold & pull'}
+            </motion.div>
+          )}
+        </div>
+
+        {/* Arrow */}
+        <motion.div
+          className="pointer-events-none absolute top-1/2 z-10 -translate-y-1/2"
+          style={{ left: `${arrowLeft}%` }}
+          animate={
+            phase === 'hit'
+              ? { x: [0, 4, 0], y: [0, -2, 0] }
+              : phase === 'flying'
+                ? { y: [0, -5, 0] }
+                : { y: 0 }
+          }
+          transition={
+            phase === 'flying'
+              ? { duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }
+              : phase === 'hit'
+                ? { duration: 0.25 }
+                : { duration: 0.2 }
+          }
+        >
+          <div className="relative flex items-center">
+            <div className="h-[3px] w-20 rounded-full bg-gradient-to-r from-[#D9C2A8] via-[#EEDFCC] to-[#D2A86A] shadow-sm sm:w-28" />
+            <div className="ml-[-2px] h-0 w-0 border-y-[6px] border-l-[12px] border-y-transparent border-l-[#B86B7A]" />
+            <div className="absolute -left-1 -top-[6px] h-0 w-0 border-y-[5px] border-r-[10px] border-y-transparent border-r-[#E9AFC0]" />
+            <div className="absolute -left-1 top-[4px] h-0 w-0 border-y-[5px] border-r-[10px] border-y-transparent border-r-[#E9AFC0]" />
+          </div>
+        </motion.div>
+
+        {/* Heart target */}
+        <div className="absolute right-[8%] top-1/2 -translate-y-1/2">
+          <motion.div
+            animate={
+              phase === 'hit'
+                ? { scale: [1, 1.22, 0.96, 1.08, 1], rotate: [0, -6, 6, 0] }
+                : { scale: [1, 1.05, 1] }
+            }
+            transition={
+              phase === 'hit'
+                ? { duration: 0.7, ease: 'easeOut' }
+                : { duration: 1.8, repeat: Infinity, ease: 'easeInOut' }
+            }
+            className="relative"
+          >
+            <svg width="92" height="84" viewBox="0 0 120 110" aria-hidden="true" className="drop-shadow-[0_10px_18px_rgba(200,30,76,0.28)] sm:h-[96px] sm:w-[104px]">
+              <defs>
+                <linearGradient id="heartGradArrow" x1="0" x2="1" y1="0" y2="1">
+                  <stop offset="0%" stopColor="#F06C8F" />
+                  <stop offset="100%" stopColor="#C81E4C" />
+                </linearGradient>
+              </defs>
+              <path d="M60 100 C20 72, 6 52, 6 34 C6 18, 18 6, 34 6 C46 6, 56 12, 60 24 C64 12, 74 6, 86 6 C102 6, 114 18, 114 34 C114 52, 100 72, 60 100 Z" fill="url(#heartGradArrow)" />
+              <path d="M30 28 C36 18, 50 16, 56 26" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="4" strokeLinecap="round" />
+            </svg>
+
+            <AnimatePresence>
+              {phase === 'hit' && (
+                <>
+                  {Array.from({ length: 10 }).map((_, i) => {
+                    const angle = (i / 10) * Math.PI * 2;
+                    const dist = 30 + (i % 3) * 8;
+                    return (
+                      <motion.span
+                        key={i}
+                        className="absolute left-1/2 top-1/2 text-sm"
+                        initial={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
+                        animate={{ x: Math.cos(angle) * dist, y: Math.sin(angle) * dist, opacity: [0, 1, 0], scale: [0.4, 1.1, 0.6] }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.9, ease: 'easeOut' }}
+                      >
+                        {i % 3 === 0 ? '❤' : i % 3 === 1 ? '✦' : '💕'}
+                      </motion.span>
+                    );
+                  })}
+                </>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        </div>
+
+        <div className="absolute bottom-0 left-0 right-0 flex justify-center">
+          {phase === 'flying' && <p className="text-sm font-medium text-[#A61731]">Here it goes…</p>}
+          {phase === 'hit' && (
+            <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="text-sm font-semibold text-[#A61731]">
+              Bullseye! Opening your surprise…
+            </motion.p>
+          )}
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 function GiftIntroScene({ onNext, theirName }) {
   const videoRef = useRef(null);
   const [playing, setPlaying] = useState(false);
@@ -1784,6 +2007,7 @@ function GiftReveal({ data }) {
   const filledBalloons = balloons.filter((m) => m.trim().length > 0);
 
   const scenes = [
+    { id: 'arrow' },
     { id: 'intro' },
     ...(cake ? [{ id: 'cake' }] : []),
     ...(filledBalloons.length ? [{ id: 'balloons' }] : []),
@@ -1846,12 +2070,17 @@ function GiftReveal({ data }) {
 
   const nextLabel = isLast
     ? 'Watch again'
-    : current.id === 'letter'
-      ? 'Play the video'
-      : 'Continue';
+    : current.id === 'arrow'
+      ? 'Skip to video'
+      : current.id === 'letter'
+        ? 'Play the video'
+        : 'Continue';
 
   const renderScene = () => {
     switch (current.id) {
+      case 'arrow':
+        return <HeartArrowScene onNext={goNext} />;
+
       case 'intro':
         return <GiftIntroScene onNext={goNext} theirName={theirName} />;
 
@@ -1881,7 +2110,7 @@ function GiftReveal({ data }) {
       <Confetti />
       <FloatingDecor />
       <GiftSideDecor name={theirName} />
-      <MusicPlayer muted={current.id === 'intro' || current.id === 'video'} />
+      <MusicPlayer muted={current.id === 'arrow' || current.id === 'intro' || current.id === 'video'} />
 
       {/* the gift wish video is the first reveal scene */}
 
