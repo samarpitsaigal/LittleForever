@@ -2,6 +2,13 @@
 const MAX_REASONS = 5
 const MAX_REASON_LEN = 70
 const MAX_NOTE_LEN = 600
+const MAX_MILESTONES = 6
+const MAX_MILESTONE_TITLE_LEN = 80
+const MAX_MILESTONE_DATE_LEN = 40
+const MAX_MILESTONE_NOTE_LEN = 160
+const MAX_PROMISES = 5
+const MAX_PROMISE_LEN = 80
+const MAX_NICKNAME_LEN = 30
 
 const trimString = (value) => (typeof value === 'string' ? value.trim() : '')
 
@@ -34,6 +41,66 @@ function normalizeMemories(memories, errors) {
     const normalized = normalizePhoto(photo, errors, 'Memory photo')
     if (!normalized) return null
     cleaned.push(normalized)
+  }
+  return cleaned
+}
+
+function normalizeMilestones(milestones, errors) {
+  if (milestones === undefined || milestones === null) return []
+  if (!Array.isArray(milestones)) {
+    errors.push('Milestones must be a list')
+    return null
+  }
+  if (milestones.length > MAX_MILESTONES) {
+    errors.push(`You can add at most ${MAX_MILESTONES} milestones`)
+    return null
+  }
+  const cleaned = []
+  for (const item of milestones) {
+    if (item === undefined || item === null) continue
+    if (typeof item !== 'object') {
+      errors.push('A milestone is invalid')
+      return null
+    }
+    const date = trimString(item.date)
+    const title = trimString(item.title)
+    const note = trimString(item.note)
+    if (!date && !title && !note) continue
+    if (!title) {
+      errors.push('Every milestone needs a moment')
+      return null
+    }
+    if (title.length > MAX_MILESTONE_TITLE_LEN) {
+      errors.push(`A milestone moment must be ${MAX_MILESTONE_TITLE_LEN} characters or less`)
+      return null
+    }
+    if (date.length > MAX_MILESTONE_DATE_LEN) {
+      errors.push(`A milestone date must be ${MAX_MILESTONE_DATE_LEN} characters or less`)
+      return null
+    }
+    if (note.length > MAX_MILESTONE_NOTE_LEN) {
+      errors.push(`A milestone memory must be ${MAX_MILESTONE_NOTE_LEN} characters or less`)
+      return null
+    }
+    cleaned.push({ date, title, note })
+  }
+  return cleaned
+}
+
+function normalizePromises(promises, errors) {
+  if (promises === undefined || promises === null) return []
+  if (!Array.isArray(promises)) {
+    errors.push('Promises must be a list')
+    return null
+  }
+  const cleaned = promises.map((p) => trimString(p)).filter(Boolean)
+  if (cleaned.length > MAX_PROMISES) {
+    errors.push(`You can add at most ${MAX_PROMISES} promises`)
+    return null
+  }
+  if (cleaned.some((p) => p.length > MAX_PROMISE_LEN)) {
+    errors.push(`Each promise must be ${MAX_PROMISE_LEN} characters or less`)
+    return null
   }
   return cleaned
 }
@@ -109,6 +176,7 @@ export function validateCreateAnniversary(req, res, next) {
   const anniversaryDate = trimString(body.anniversaryDate)
   const yearsTogether = trimString(body.yearsTogether)
   const title = trimString(body.title)
+  const nickname = trimString(body.nickname)
   const loveNote = trimString(body.loveNote)
 
   if (!coupleName) errors.push('Your name is required')
@@ -119,8 +187,11 @@ export function validateCreateAnniversary(req, res, next) {
 
   if (yearsTogether.length > 20) errors.push('Years value is too long')
   if (title.length > 100) errors.push('Title is too long')
+  if (nickname.length > MAX_NICKNAME_LEN) errors.push(`Nickname cannot be longer than ${MAX_NICKNAME_LEN} characters`)
   if (loveNote.length > MAX_NOTE_LEN) errors.push(`Love note cannot be longer than ${MAX_NOTE_LEN} characters`)
 
+  const milestones = normalizeMilestones(body.milestones, errors)
+  const promises = normalizePromises(body.promises, errors)
   const memories = normalizeMemories(body.memories, errors)
   const beforePhoto = normalizePhoto(body.beforePhoto, errors, 'Before photo')
   const afterPhoto = normalizePhoto(body.afterPhoto, errors, 'After photo')
@@ -141,6 +212,9 @@ export function validateCreateAnniversary(req, res, next) {
     anniversaryDate,
     yearsTogether,
     title,
+    nickname,
+    milestones,
+    promises,
     memories,
     beforePhoto,
     afterPhoto,
@@ -182,6 +256,19 @@ export function validateUpdateAnniversary(req, res, next) {
     const v = trimString(body.title)
     if (v.length > 100) errors.push('Title is too long')
     else updates.title = v
+  }
+  if (body.nickname !== undefined) {
+    const v = trimString(body.nickname)
+    if (v.length > MAX_NICKNAME_LEN) errors.push(`Nickname cannot be longer than ${MAX_NICKNAME_LEN} characters`)
+    else updates.nickname = v
+  }
+  if (body.milestones !== undefined) {
+    const v = normalizeMilestones(body.milestones, errors)
+    if (v) updates.milestones = v
+  }
+  if (body.promises !== undefined) {
+    const v = normalizePromises(body.promises, errors)
+    if (v) updates.promises = v
   }
   if (body.memories !== undefined) {
     const v = normalizeMemories(body.memories, errors)

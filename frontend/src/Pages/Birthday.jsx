@@ -72,25 +72,6 @@ const CAKE_PALETTES = {
   },
 };
 
-const TREE_HEARTS = [
-  { x: 70, y: 94, s: 17, o: 0.97 },
-  { x: 92, y: 72, s: 14, o: 0.9 },
-  { x: 112, y: 58, s: 16, o: 0.95 },
-  { x: 134, y: 64, s: 13, o: 0.88 },
-  { x: 156, y: 84, s: 16, o: 0.94 },
-  { x: 174, y: 100, s: 12, o: 0.82 },
-  { x: 56, y: 110, s: 13, o: 0.85 },
-  { x: 84, y: 112, s: 11, o: 0.8 },
-  { x: 108, y: 94, s: 15, o: 0.95 },
-  { x: 130, y: 104, s: 12, o: 0.85 },
-  { x: 152, y: 116, s: 11, o: 0.78 },
-  { x: 96, y: 132, s: 10, o: 0.76 },
-  { x: 120, y: 124, s: 13, o: 0.9 },
-  { x: 142, y: 138, s: 9, o: 0.7 },
-  { x: 76, y: 140, s: 9, o: 0.68 },
-  { x: 112, y: 148, s: 8, o: 0.64 },
-];
-
 function RevealWords({ text, className = '', startDelay = 0, step = 0.09 }) {
   return (
     <span className={className} aria-label={text}>
@@ -2019,7 +2000,7 @@ function GiftReveal({ data }) {
 
   const sceneCount = scenes.length;
   const [index, setIndex] = useState(0);
-  const [opened, setOpened] = useState(true);
+  const [opened] = useState(true);
 
   const goNext = useCallback(() => {
     setIndex((i) => Math.min(i + 1, sceneCount - 1));
@@ -2222,8 +2203,13 @@ export default function Birthday() {
   const [photos, setPhotos] = useState([]);
   const [suggestionWarning, setSuggestionWarning] = useState('');
   const [pin, setPin] = useState('');
-  const [pinLength, setPinLength] = useState(4);
-  const [pinHint, setPinHint] = useState('');
+  const [pinLength, setPinLength] = useState(() => {
+    const len = Number(initialDraft?.pinLength);
+    return len === 4 || len === 6 ? len : 4;
+  });
+  const [pinHint, setPinHint] = useState(() =>
+    typeof initialDraft?.pinHint === 'string' ? initialDraft.pinHint.slice(0, 60) : ''
+  );
   const [giftLocked, setGiftLocked] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
   const [enteredPin, setEnteredPin] = useState('');
@@ -2244,13 +2230,6 @@ export default function Birthday() {
       localStorage.setItem(draftKey, JSON.stringify(draft));
     } catch { /* ignore storage errors */ }
   }, [currentStep, formData, selectedCake, pinLength, pinHint, draftKey]);
-
-  useEffect(() => {
-    const len = Number(initialDraft?.pinLength);
-    if (len === 4 || len === 6) setPinLength(len);
-    if (typeof initialDraft?.pinHint === 'string') setPinHint(initialDraft.pinHint.slice(0, 60));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const isStep1Valid =
     formData.theirName.trim().length > 0 && formData.yourName.trim().length > 0;

@@ -9,6 +9,15 @@ const photoSchema = new mongoose.Schema(
   { _id: false }
 )
 
+const milestoneSchema = new mongoose.Schema(
+  {
+    date: { type: String, trim: true, maxlength: 40, default: '' },
+    title: { type: String, trim: true, maxlength: 80, default: '' },
+    note: { type: String, trim: true, maxlength: 160, default: '' },
+  },
+  { _id: false }
+)
+
 const voiceSchema = new mongoose.Schema(
   {
     url: { type: String, trim: true, default: '' },
@@ -60,6 +69,20 @@ const anniversaryGiftSchema = new mongoose.Schema(
       maxlength: [100, 'Title is too long'],
       default: '',
     },
+    nickname: {
+      type: String,
+      trim: true,
+      maxlength: [30, 'Nickname is too long'],
+      default: '',
+    },
+    milestones: {
+      type: [milestoneSchema],
+      validate: {
+        validator: (arr) => !arr || arr.length <= 6,
+        message: 'You can add at most 6 milestones',
+      },
+      default: [],
+    },
     memories: {
       type: [photoSchema],
       validate: {
@@ -92,6 +115,17 @@ const anniversaryGiftSchema = new mongoose.Schema(
       trim: true,
       maxlength: [600, 'Love note cannot be longer than 600 characters'],
       default: '',
+    },
+    promises: {
+      type: [String],
+      validate: {
+        validator: (arr) =>
+          !arr ||
+          (arr.length <= 5 &&
+            arr.every((p) => typeof p === 'string' && p.trim().length > 0 && p.length <= 80)),
+        message: 'Please add up to 5 promises (max 80 characters each)',
+      },
+      default: [],
     },
     voiceNote: {
       type: voiceSchema,

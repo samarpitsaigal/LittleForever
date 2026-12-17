@@ -30,6 +30,24 @@ function formatDuration(totalSeconds) {
   return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`
 }
 
+const emptyMilestone = () => ({ date: '', title: '', note: '' })
+
+function normalizeMilestoneDraft(list) {
+  const arr = Array.isArray(list)
+    ? list.slice(0, 6).map((m) => ({
+        date: String(m?.date ?? '').slice(0, 40),
+        title: String(m?.title ?? '').slice(0, 80),
+        note: String(m?.note ?? '').slice(0, 160),
+      }))
+    : []
+  return arr.length ? arr : [emptyMilestone(), emptyMilestone(), emptyMilestone()]
+}
+
+function normalizePromiseDraft(list) {
+  const arr = Array.isArray(list) ? list.slice(0, 5).map((p) => String(p ?? '').slice(0, 80)) : []
+  return Array.from({ length: 5 }, (_, i) => arr[i] ?? '')
+}
+
 function pickAudioMime() {
   if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') return ''
   const candidates = [
@@ -77,17 +95,21 @@ const inputCls =
 const STEPS = [
   { num: '01', label: 'Anniversary details' },
   { num: '02', label: 'Memories & before/after' },
-  { num: '03', label: 'From your heart' },
-  { num: '04', label: 'Voice note' },
-  { num: '05', label: 'Lock it' },
+  { num: '03', label: 'Our journey' },
+  { num: '04', label: 'From your heart' },
+  { num: '05', label: 'Forever promises' },
+  { num: '06', label: 'Voice note' },
+  { num: '07', label: 'Lock it' },
 ]
 
 const STEP_META = {
   1: { heading: 'Make it personal', sub: 'Fill in the details you want to remember forever.' },
   2: { heading: 'Save your favorite moments', sub: 'Add memory photos and a before & after comparison.' },
-  3: { heading: 'Words straight from your heart', sub: 'Share 5 reasons and a little note from the heart.' },
-  4: { heading: 'Leave a voice note', sub: 'Record a little message in your own voice — something they can replay forever.' },
-  5: { heading: 'Lock the gift', sub: 'Set a secret pass so only they can open it.' },
+  3: { heading: 'Walk down memory lane', sub: 'Collect the milestones that made you both who you are today.' },
+  4: { heading: 'Words straight from your heart', sub: 'Share 5 reasons and a little note from the heart.' },
+  5: { heading: 'Promise them forever', sub: 'Write the little promises and the name only you call them.' },
+  6: { heading: 'Leave a voice note', sub: 'Record a little message in your own voice — something they can replay forever.' },
+  7: { heading: 'Lock the gift', sub: 'Set a secret pass so only they can open it.' },
 }
 
 const REASON_SUGGESTIONS = [
@@ -106,6 +128,21 @@ const LETTER_SUGGESTIONS = [
   'I still get butterflies when I think about us.',
   'Thank you for choosing me, again and again.',
   'You are my today and all of my tomorrows.',
+]
+
+const MILESTONE_SUGGESTIONS = [
+  'Our first date',
+  'The day we said “I do”',
+  'Our first trip together',
+  'Moving in together',
+]
+
+const PROMISE_SUGGESTIONS = [
+  'Always be your safe place',
+  'Keep choosing you, every single day',
+  'Make a thousand more memories with you',
+  'Cheer you on in everything you do',
+  'Never stop saying “I love you”',
 ]
 
 function BeforeAfter({ beforeSrc, afterSrc }) {
@@ -225,11 +262,14 @@ function BeforeAfter({ beforeSrc, afterSrc }) {
 
 // Draft is scoped to the current history entry (location.key is preserved on reload,
 // but a fresh visit from Home gets a new key -> empty form).
-const getDraftKey = (locationKey) => `anniversary_draft_${locationKey || 'default'}`
+const getDraftKey = (locationKey) => `anniversary_draft_v2_${locationKey || 'default'}`
 const loadDraft = (draftKey) => {
   if (typeof window === 'undefined') return null
   try {
-    localStorage.removeItem('anniversary_draft_v1') // old unscoped draft
+    // Drop drafts saved before the journey/promises steps were added.
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('anniversary_draft_') && key !== draftKey)
+      .forEach((key) => localStorage.removeItem(key))
     return JSON.parse(localStorage.getItem(draftKey) || 'null')
   } catch { return null }
 }
@@ -241,7 +281,7 @@ export default function Anniversary() {
   const [initialDraft] = useState(() => loadDraft(draftKey))
   const [step, setStep] = useState(() => {
     const n = Number(initialDraft?.step)
-    return n >= 1 && n <= 5 ? n : 1
+    return n >= 1 && n <= 7 ? n : 1
   })
   const [form, setForm] = useState(() => {
     const f = initialDraft?.form || {}
@@ -254,11 +294,15 @@ export default function Anniversary() {
       date: String(f.date ?? ''),
       years: String(f.years ?? ''),
       title: String(f.title ?? ''),
+      nickname: String(f.nickname ?? '').slice(0, 30),
+      milestones: normalizeMilestoneDraft(f.milestones),
+      promises: normalizePromiseDraft(f.promises),
       note: String(f.note ?? '').slice(0, 600),
       reasons,
     }
   })
   const [reasonWarning, setReasonWarning] = useState('')
+  const [suggestionNotice, setSuggestionNotice] = useState('')
   const [memories, setMemories] = useState([])
   const [beforeFile, setBeforeFile] = useState(null)
   const [afterFile, setAfterFile] = useState(null)
@@ -267,8 +311,13 @@ export default function Anniversary() {
 
   // Lock / save
   const [pin, setPin] = useState('')
-  const [pinLength, setPinLength] = useState(4)
-  const [pinHint, setPinHint] = useState('')
+  const [pinLength, setPinLength] = useState(() => {
+    const len = Number(initialDraft?.pinLength)
+    return len === 4 || len === 6 ? len : 4
+  })
+  const [pinHint, setPinHint] = useState(() =>
+    typeof initialDraft?.pinHint === 'string' ? initialDraft.pinHint.slice(0, 60) : ''
+  )
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
 
@@ -280,13 +329,6 @@ export default function Anniversary() {
       localStorage.setItem(draftKey, JSON.stringify(draft))
     } catch { /* ignore storage errors */ }
   }, [step, form, pinLength, pinHint, draftKey])
-
-  useEffect(() => {
-    const len = Number(initialDraft?.pinLength)
-    if (len === 4 || len === 6) setPinLength(len)
-    if (typeof initialDraft?.pinHint === 'string') setPinHint(initialDraft.pinHint.slice(0, 60))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   // Voice note state
   const [voiceUrl, setVoiceUrl] = useState('')
@@ -484,12 +526,73 @@ export default function Anniversary() {
     setForm((p) => ({ ...p, note: text.slice(0, 600) }))
   }
 
+  const updateMilestone = (index, key, value) => {
+    playTick()
+    setSuggestionNotice('')
+    setForm((p) => ({
+      ...p,
+      milestones: p.milestones.map((m, i) => (i === index ? { ...m, [key]: value } : m)),
+    }))
+  }
+
+  const addMilestone = () => {
+    if (form.milestones.length >= 6) return
+    playPop()
+    setSuggestionNotice('')
+    setForm((p) => ({ ...p, milestones: [...p.milestones, emptyMilestone()] }))
+  }
+
+  const removeMilestone = (index) => {
+    playClick()
+    setSuggestionNotice('')
+    setForm((p) => ({
+      ...p,
+      milestones: p.milestones.filter((_, i) => i !== index),
+    }))
+  }
+
+  const handleMilestoneSuggestion = (title) => {
+    const emptyIndex = form.milestones.findIndex((m) => !m.title.trim())
+    if (emptyIndex === -1) {
+      setSuggestionNotice('All milestone boxes are filled. Clear one to add a suggestion.')
+      return
+    }
+    playPop()
+    setSuggestionNotice('')
+    setForm((p) => ({
+      ...p,
+      milestones: p.milestones.map((m, i) => (i === emptyIndex ? { ...m, title } : m)),
+    }))
+  }
+
+  const handlePromiseChange = (index, value) => {
+    playTick()
+    setSuggestionNotice('')
+    setForm((p) => ({
+      ...p,
+      promises: p.promises.map((text, i) => (i === index ? value.slice(0, 80) : text)),
+    }))
+  }
+
+  const handlePromiseSuggestion = (text) => {
+    const emptyIndex = form.promises.findIndex((p) => !p.trim())
+    if (emptyIndex === -1) {
+      setSuggestionNotice('All 5 promise boxes are filled. Clear one to add a suggestion.')
+      return
+    }
+    playPop()
+    setSuggestionNotice('')
+    setForm((p) => ({
+      ...p,
+      promises: p.promises.map((value, i) => (i === emptyIndex ? text.slice(0, 80) : value)),
+    }))
+  }
+
   const onMemories = async (e) => {
     const files = Array.from(e.target.files || [])
     if (!files.length) return
     const next = []
     for (const file of files.slice(0, 12 - memories.length)) {
-      // eslint-disable-next-line no-await-in-loop
       const src = await fileToDataUrl(file)
       next.push({ id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`, src, name: file.name, file })
     }
@@ -516,15 +619,19 @@ export default function Anniversary() {
   }
 
   const isStep1Valid = form.couple.trim().length > 0 && form.partner.trim().length > 0
-  const isStep3Valid = form.reasons.every((r) => r.trim().length > 0)
-  const isStep5Valid = pin.length === pinLength
+  const isStep3Valid = form.milestones.some((m) => m.title.trim().length > 0)
+  const isStep4Valid = form.reasons.every((r) => r.trim().length > 0)
+  const isStep5Valid = form.promises.some((p) => p.trim().length > 0)
+  const isStep7Valid = pin.length === pinLength
 
   const canContinue =
     (step === 1 && isStep1Valid) ||
     step === 2 ||
     (step === 3 && isStep3Valid) ||
-    step === 4 ||
-    (step === 5 && isStep5Valid)
+    (step === 4 && isStep4Valid) ||
+    (step === 5 && isStep5Valid) ||
+    step === 6 ||
+    (step === 7 && isStep7Valid)
 
   const lockGift = async () => {
     setIsSaving(true)
@@ -567,6 +674,9 @@ export default function Anniversary() {
         anniversaryDate: form.date,
         yearsTogether: form.years,
         title: form.title,
+        nickname: form.nickname,
+        milestones: form.milestones.filter((m) => m.title.trim()),
+        promises: form.promises.filter((p) => p.trim()),
         memories: uploadedMemories,
         beforePhoto,
         afterPhoto,
@@ -590,11 +700,11 @@ export default function Anniversary() {
   const handleNext = async () => {
     if (!canContinue || isSaving) return
     playChime()
-    if (step === 5) {
+    if (step === 7) {
       await lockGift()
       return
     }
-    setStep((p) => Math.min(5, p + 1))
+    setStep((p) => Math.min(7, p + 1))
   }
 
   const goStep = (n) => { playClick(); setStep(n) }
@@ -618,7 +728,7 @@ export default function Anniversary() {
             <span className="font-serif text-7xl sm:text-8xl font-bold tracking-tight text-[#A61731] leading-none">
               {String(step).padStart(2, '0')}
             </span>
-            <span className="text-sm font-medium text-[#8C7B7E]">/ 05</span>
+            <span className="text-sm font-medium text-[#8C7B7E]">/ 07</span>
           </div>
 
           <h1 className="mt-5 font-serif text-3xl sm:text-4xl font-bold text-[#1E1E1E] tracking-tight">
@@ -733,7 +843,82 @@ export default function Anniversary() {
             )}
 
             {step === 3 && (
-              <motion.div key="step-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }}>
+              <motion.div key="step-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }} className="space-y-6">
+                <div>
+                  <p className="text-sm font-medium text-[#6E6365]">The moments that brought you here</p>
+                  <p className="mt-1 text-sm text-[#8A7A7E]">Add up to 6 milestones — we&apos;ll turn them into a timeline on the gift.</p>
+                </div>
+
+                <div className="flex max-w-xl flex-col gap-4">
+                  <AnimatePresence initial={false}>
+                    {form.milestones.map((milestone, index) => (
+                      <motion.div
+                        key={index}
+                        layout
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        transition={{ duration: 0.28 }}
+                        className="rounded-2xl border border-[#EBCFD7] bg-[#FFF8FA] p-4 sm:p-5"
+                      >
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                          <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#B35A72]">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FBE8ED] text-sm font-bold text-[#C81E4C]">{index + 1}</span>
+                            Milestone
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removeMilestone(index)}
+                            disabled={form.milestones.length === 1}
+                            className="rounded-full px-3 py-1.5 text-xs font-medium text-[#A03A58] transition hover:bg-[#FBE8ED] disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <Field label="When" hint="optional">
+                            <input className={inputCls} value={milestone.date} onChange={(e) => updateMilestone(index, 'date', e.target.value.slice(0, 40))} placeholder="e.g. 14 Feb 2021" maxLength={40} />
+                          </Field>
+                          <Field label="The moment">
+                            <input className={inputCls} value={milestone.title} onChange={(e) => updateMilestone(index, 'title', e.target.value.slice(0, 80))} placeholder="e.g. Our first date" maxLength={80} />
+                          </Field>
+                        </div>
+                        <div className="mt-3">
+                          <Field label="A little memory" hint="optional">
+                            <input className={inputCls} value={milestone.note} onChange={(e) => updateMilestone(index, 'note', e.target.value.slice(0, 160))} placeholder="What made this day special?" maxLength={160} />
+                          </Field>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={addMilestone}
+                    disabled={form.milestones.length >= 6}
+                    className="inline-flex items-center gap-2 rounded-full border border-[#EBCFD7] bg-white px-5 py-2.5 text-sm font-semibold text-[#A03A58] transition hover:bg-[#FFF7F9] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <span aria-hidden="true">＋</span> Add a milestone
+                  </button>
+                  <span className="text-xs text-[#9A7E86]">{form.milestones.length}/6 milestones</span>
+                </div>
+
+                <div className="max-w-xl border-t border-[#F0E2E6] pt-6">
+                  <p className="text-sm text-[#6E6365]">Need a spark? <span className="font-medium text-[#C81E4C]">Tap to use</span></p>
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {MILESTONE_SUGGESTIONS.map((text) => (
+                      <button key={text} type="button" onClick={() => handleMilestoneSuggestion(text)} className="rounded-xl border border-[#ECDADD] bg-white px-3 py-2.5 text-left text-sm text-[#5A4E51] transition-all hover:-translate-y-0.5 hover:border-[#E7B8C5] hover:bg-[#FFF8FA] hover:text-[#A61731]">{text}</button>
+                    ))}
+                  </div>
+                  {suggestionNotice && <p className="mt-3 text-sm text-[#C81E4C]" role="status" aria-live="polite">{suggestionNotice}</p>}
+                </div>
+              </motion.div>
+            )}
+
+            {step === 4 && (
+              <motion.div key="step-4" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }}>
                 <p className="text-sm font-medium text-[#6E6365] mb-5">Write 5 reasons you still choose them</p>
                 <div className="flex flex-col gap-4 max-w-xl">
                   {form.reasons.map((reason, index) => (
@@ -772,8 +957,54 @@ export default function Anniversary() {
               </motion.div>
             )}
 
-            {step === 4 && (
-              <motion.div key="step-4" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }}>
+            {step === 5 && (
+              <motion.div key="step-5" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }} className="space-y-7">
+                <div>
+                  <p className="text-sm font-medium text-[#6E6365]">Something only the two of you share</p>
+                  <p className="mt-1 text-sm text-[#8A7A7E]">Give them a nickname and a few promises for all the tomorrows ahead.</p>
+                </div>
+
+                <div className="max-w-xl">
+                  <Field label="What do you call them?" hint="optional">
+                    <input className={inputCls} value={form.nickname} onChange={onChange('nickname')} placeholder="e.g. my favorite person" maxLength={30} />
+                  </Field>
+                </div>
+
+                <div className="max-w-xl">
+                  <p className="mb-3 text-sm font-semibold text-[#5A2D3A]">Your forever promises</p>
+                  <div className="flex flex-col gap-3">
+                    {form.promises.map((promise, index) => (
+                      <div key={index} className="flex items-center gap-2.5 rounded-xl border border-[#EBCFD7] bg-[#FFF8FA] px-3 py-2.5 transition-colors focus-within:border-[#D46A86] focus-within:bg-white sm:gap-3 sm:px-4">
+                        <span className="text-lg" aria-hidden="true">{['♥', '✦', '❀', '♥', '✦'][index]}</span>
+                        <input
+                          type="text"
+                          value={promise}
+                          onChange={(e) => handlePromiseChange(index, e.target.value)}
+                          maxLength={80}
+                          placeholder={`Promise ${index + 1}`}
+                          className="min-w-0 flex-1 bg-transparent font-serif text-base italic text-[#4A2F38] placeholder:font-sans placeholder:not-italic placeholder:text-[#B7A7AB] outline-none sm:text-lg"
+                          aria-label={`Promise ${index + 1}`}
+                        />
+                        <span className="shrink-0 text-xs font-medium tabular-nums text-[#9A7E86]">{promise.length}/80</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="max-w-xl border-t border-[#F0E2E6] pt-6">
+                  <p className="text-sm text-[#6E6365]">Need a spark? <span className="font-medium text-[#C81E4C]">Tap to use</span></p>
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {PROMISE_SUGGESTIONS.map((text) => (
+                      <button key={text} type="button" onClick={() => handlePromiseSuggestion(text)} className="rounded-xl border border-[#ECDADD] bg-white px-3 py-2.5 text-left text-sm text-[#5A4E51] transition-all hover:-translate-y-0.5 hover:border-[#E7B8C5] hover:bg-[#FFF8FA] hover:text-[#A61731]">{text}</button>
+                    ))}
+                  </div>
+                  {suggestionNotice && <p className="mt-3 text-sm text-[#C81E4C]" role="status" aria-live="polite">{suggestionNotice}</p>}
+                </div>
+              </motion.div>
+            )}
+
+            {step === 6 && (
+              <motion.div key="step-6" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }}>
                 <p className="text-sm font-medium text-[#6E6365] mb-5">Record a voice note for them</p>
 
                 <div className="max-w-xl rounded-3xl border border-[#ECD7DD] bg-gradient-to-b from-[#FFF9FA] to-[#FFF3F5] p-6 sm:p-8 shadow-[0_10px_30px_-18px_rgba(120,50,70,0.25)]">
@@ -885,8 +1116,8 @@ export default function Anniversary() {
               </motion.div>
             )}
 
-            {step === 5 && (
-              <motion.div key="step-5" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }}>
+            {step === 7 && (
+              <motion.div key="step-7" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }}>
                 <p className="text-sm font-medium text-[#6E6365] mb-5">Set a secret pass so only they can open it</p>
 
                 <div className="max-w-lg">
@@ -964,8 +1195,8 @@ export default function Anniversary() {
               disabled={!canContinue || isSaving}
               className={`inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold shadow-sm transition-all active:scale-95 ${canContinue && !isSaving ? 'bg-[#C81E4C] text-white hover:bg-[#B01840]' : 'bg-[#E5E0DD] text-[#9E9795] cursor-not-allowed'}`}
             >
-              <span>{isSaving ? 'Locking...' : step === 5 ? 'Lock the gift' : 'Next'}</span>
-              {!isSaving && <span aria-hidden="true">{step === 5 ? '🔒' : '→'}</span>}
+              <span>{isSaving ? 'Locking...' : step === 7 ? 'Lock the gift' : 'Next'}</span>
+              {!isSaving && <span aria-hidden="true">{step === 7 ? '🔒' : '→'}</span>}
             </button>
           </div>
         </div>
