@@ -142,6 +142,7 @@ function BeforeAfter({ beforeSrc, afterSrc }) {
   )
 }
 
+const ANNIVERSARY_IMAGE = '/Anniversary/romentic%20pink.png'
 const ANNIVERSARY_VIDEO = '/Anniversary/6e2dca96499f0bbbe158b7b5b987e6b8_720w.mp4'
 const SCENE_VARIANTS = {
   intro: {
@@ -356,8 +357,11 @@ function ImageShredCanvas({ src, className = '' }) {
     let startTime = 0
 
     const drawStatic = (img, w, h) => {
+      const scale = Math.min(w / img.width, h / img.height)
+      const dw = img.width * scale
+      const dh = img.height * scale
       ctx.clearRect(0, 0, w, h)
-      ctx.drawImage(img, 0, 0, w, h)
+      ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh)
     }
 
     const loadAndPlay = () => {
@@ -381,21 +385,28 @@ function ImageShredCanvas({ src, className = '' }) {
         off.height = Math.floor(h * dpr)
         const o = off.getContext('2d')
         if (!o) {
-          drawStatic(img, w, h, dpr)
+          drawStatic(img, w, h)
           return
         }
 
-        // Cover-fit the photo into the screen.
-        const scale = Math.max(w / img.width, h / img.height)
-        const dw = img.width * scale
-        const dh = img.height * scale
-        const dx = (w - dw) / 2
-        const dy = (h - dh) / 2
         o.setTransform(dpr, 0, 0, dpr, 0, 0)
-        o.drawImage(img, dx, dy, dw, dh)
 
-        // Soft dark film so the names on top stay readable.
-        o.fillStyle = 'rgba(40, 10, 22, 0.22)'
+        // Blurred cover fill first, so there are never empty bars on any screen size.
+        const cover = Math.max(w / img.width, h / img.height)
+        o.save()
+        o.filter = 'blur(26px)'
+        o.globalAlpha = 0.9
+        o.drawImage(img, (w - img.width * cover) / 2, (h - img.height * cover) / 2, img.width * cover, img.height * cover)
+        o.restore()
+
+        // Full image, centered and properly visible (contain-fit).
+        const contain = Math.min(w / img.width, h / img.height)
+        const dw = img.width * contain
+        const dh = img.height * contain
+        o.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh)
+
+        // Soft dark film so the wish text on top stays readable.
+        o.fillStyle = 'rgba(40, 10, 22, 0.24)'
         o.fillRect(0, 0, w, h)
 
         const cols = Math.max(8, Math.min(34, Math.round(w / 34)))
@@ -518,28 +529,76 @@ function SceneTitle({ children }) {
 function IntroScene({ data }) {
   const coupleName = data.coupleName || ''
   const partnerName = data.partnerName || ''
+  const hasNames = coupleName || partnerName
+
   return (
     <div className="relative h-full w-full">
-      <ImageShredCanvas src="/Anniversary/anniversaryyy.jpeg" />
+      <ImageShredCanvas src={ANNIVERSARY_IMAGE} />
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center bg-gradient-to-t from-[#3A0E1C]/85 via-[#3A0E1C]/25 to-transparent px-5 pb-24 pt-28 text-center sm:pb-28 sm:pt-36">
+      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center pl-10 pr-4 text-center sm:pl-28 sm:pr-10">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(58,14,28,0.45)_0%,rgba(58,14,28,0.15)_45%,transparent_75%)]" />
+
         <motion.p
-          initial={{ opacity: 0, y: 22, filter: 'blur(8px)' }}
+          initial={{ opacity: 0, y: 24, filter: 'blur(10px)' }}
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          transition={{ duration: 1, delay: 1.1, ease: [0.22, 1, 0.36, 1] }}
-          className="bg-gradient-to-r from-[#FFE3EA] via-white to-[#F6C9D6] bg-clip-text font-serif text-4xl font-semibold tracking-wide text-transparent drop-shadow-[0_4px_18px_rgba(0,0,0,0.6)] sm:text-6xl lg:text-7xl"
+          transition={{ duration: 1, delay: 0.9, ease: [0.22, 1, 0.36, 1] }}
+          className="relative bg-gradient-to-r from-[#FFE3EA] via-white to-[#F6C9D6] bg-clip-text font-serif text-4xl font-semibold tracking-wide text-transparent drop-shadow-[0_6px_24px_rgba(0,0,0,0.55)] sm:text-6xl lg:text-7xl"
         >
           Happy Anniversary
         </motion.p>
-        {(coupleName || partnerName) && (
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 1.7 }}
-            className="mt-2 font-serif text-lg italic tracking-wide text-white/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)] sm:text-2xl"
+
+        {hasNames && (
+          <motion.div
+            initial={{ opacity: 0, y: 18, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.9, delay: 1.5, ease: [0.22, 1, 0.36, 1] }}
+            className="relative mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:mt-6 sm:gap-x-4"
           >
-            {coupleName}{coupleName && partnerName ? ' ♥ ' : ''}{partnerName}
-          </motion.p>
+            {coupleName && (
+              <motion.span
+                animate={{ y: [0, -4, 0] }}
+                transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+                className="bg-gradient-to-r from-[#FFD1A9] via-[#FFF1C9] to-[#FFB6C9] bg-clip-text font-serif text-3xl font-bold italic tracking-wide text-transparent drop-shadow-[0_4px_18px_rgba(255,170,190,0.55)] sm:text-5xl lg:text-6xl"
+                style={{ textShadow: '0 0 30px rgba(255, 210, 170, 0.25)' }}
+              >
+                {coupleName}
+              </motion.span>
+            )}
+
+            {coupleName && partnerName && (
+              <motion.span
+                initial={{ opacity: 0, scale: 0.4 }}
+                animate={{ opacity: 1, scale: [1, 1.35, 1], rotate: [0, -8, 8, 0] }}
+                transition={{ opacity: { duration: 0.5, delay: 1.9 }, scale: { duration: 1.2, delay: 2, repeat: Infinity, ease: 'easeInOut' }, rotate: { duration: 1.2, delay: 2, repeat: Infinity, ease: 'easeInOut' } }}
+                className="inline-flex items-center justify-center text-[#FF5C8A] drop-shadow-[0_0_18px_rgba(255,92,138,0.9)] sm:mx-1"
+                aria-hidden="true"
+              >
+                <svg viewBox="0 0 24 24" className="h-9 w-9 sm:h-12 sm:w-12" fill="currentColor">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                </svg>
+              </motion.span>
+            )}
+
+            {partnerName && (
+              <motion.span
+                animate={{ y: [0, -4, 0] }}
+                transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+                className="bg-gradient-to-r from-[#FFB6C9] via-[#FFF1C9] to-[#FFD1A9] bg-clip-text font-serif text-3xl font-bold italic tracking-wide text-transparent drop-shadow-[0_4px_18px_rgba(255,170,190,0.55)] sm:text-5xl lg:text-6xl"
+                style={{ textShadow: '0 0 30px rgba(255, 182, 201, 0.25)' }}
+              >
+                {partnerName}
+              </motion.span>
+            )}
+          </motion.div>
+        )}
+
+        {hasNames && (
+          <motion.div
+            initial={{ opacity: 0, scaleX: 0 }}
+            animate={{ opacity: 1, scaleX: 1 }}
+            transition={{ duration: 0.9, delay: 2.1, ease: 'easeOut' }}
+            className="relative mt-5 h-px w-40 origin-center bg-gradient-to-r from-transparent via-[#FFD1A9] to-transparent sm:mt-6 sm:w-64"
+          />
         )}
       </div>
     </div>
@@ -1511,6 +1570,14 @@ function GiftReveal({ data }) {
   }, [goNext, goPrev])
 
   const current = scenes[index]
+
+  useEffect(() => {
+    if (current.id !== 'intro') return undefined
+    const timer = window.setTimeout(() => {
+      setIndex((i) => Math.min(i + 1, sceneCount - 1))
+    }, 5500)
+    return () => window.clearTimeout(timer)
+  }, [current.id, sceneCount])
   const isLast = index === sceneCount - 1
   const nextLabel = isLast
     ? 'Watch again'
@@ -1616,23 +1683,25 @@ function GiftReveal({ data }) {
         </div>
       )}
 
-      <div className="relative z-10 mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-6 pb-10">
-        <button
-          type="button"
-          onClick={goPrev}
-          disabled={index === 0}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#E8DFDC] bg-white/70 px-5 py-3 text-sm font-medium text-[#6E6365] backdrop-blur-sm transition-all hover:border-[#E7B8C5] hover:text-[#A61731] disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <span aria-hidden="true">←</span> Back
-        </button>
-        <button
-          type="button"
-          onClick={isLast ? replay : goNext}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#C81E4C] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#AE1840] active:scale-[0.99]"
-        >
-          {nextLabel} <span aria-hidden="true">{isLast ? '↻' : '→'}</span>
-        </button>
-      </div>
+      {current.id !== 'intro' && (
+        <div className="relative z-10 mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-6 pb-10">
+          <button
+            type="button"
+            onClick={goPrev}
+            disabled={index === 0}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#E8DFDC] bg-white/70 px-5 py-3 text-sm font-medium text-[#6E6365] backdrop-blur-sm transition-all hover:border-[#E7B8C5] hover:text-[#A61731] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <span aria-hidden="true">?</span> Back
+          </button>
+          <button
+            type="button"
+            onClick={isLast ? replay : goNext}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#C81E4C] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#AE1840] active:scale-[0.99]"
+          >
+            {nextLabel} <span aria-hidden="true">{isLast ? '?' : '?'}</span>
+          </button>
+        </div>
+      )}
 
       <AnimatePresence>
         {activePhoto !== null && memories[activePhoto] && (
