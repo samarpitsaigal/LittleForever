@@ -331,7 +331,7 @@ function SceneDecor() {
           animate={{ y: [0, -16, 0], opacity: [0.3, 1, 0.3], rotate: [0, 18, 0] }}
           transition={{ duration: spark.dur, delay: spark.delay, repeat: Infinity, ease: 'easeInOut' }}
         >
-          {spark.icon}
+          {spark.icon === '?' || spark.icon === '?' ? <HeartIcon className="h-[1em] w-[1em]" /> : spark.icon}
         </motion.span>
       ))}
     </div>
@@ -405,7 +405,7 @@ function ImageShredCanvas({ src, className = '' }) {
         const dh = img.height * contain
         const narrow = w < 640
         const dx = (w - dw) / 2
-        const dy = (h - dh) / 2 - (narrow ? Math.min(h * 0.12, dh * 0.12) : 0)
+        const dy = (h - dh) / 2 - (narrow ? Math.min(h * 0.05, dh * 0.05) : 0)
         o.drawImage(img, dx, Math.max(-dh * 0.15, dy), dw, dh)
 
         // Soft dark film so the wish text on top stays readable.
@@ -529,6 +529,14 @@ function SceneTitle({ children }) {
   )
 }
 
+function HeartIcon({ className = '', style }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} style={style} fill="currentColor" aria-hidden="true">
+      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+    </svg>
+  )
+}
+
 function IntroScene({ data }) {
   const coupleName = data.coupleName || ''
   const partnerName = data.partnerName || ''
@@ -555,7 +563,7 @@ function IntroScene({ data }) {
             initial={{ opacity: 0, y: 18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.9, delay: 1.5, ease: [0.22, 1, 0.36, 1] }}
-            className="relative mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:mt-6 sm:gap-x-4"
+            className="relative mt-5 flex w-full flex-col items-center justify-center gap-y-1 sm:mt-6 sm:flex-row sm:flex-wrap sm:gap-x-4 sm:gap-y-2"
           >
             {coupleName && (
               <motion.span
@@ -1190,10 +1198,11 @@ function ReasonsScene({ reasons }) {
         Tap each heart to reveal a reason.
       </motion.p>
 
-      <div className="mt-5 grid gap-2 text-left sm:grid-cols-2 sm:gap-3">
+      <div className="mt-5 grid grid-cols-2 gap-2 text-left sm:gap-4">
         {reasons.map((reason, i) => {
           const isOpen = revealed[i]
           const isBursting = bursting[i]
+          const isLastOdd = reasons.length % 2 === 1 && i === reasons.length - 1
           const pieces = Array.from({ length: 14 }).map((_, p) => {
             const angle = (p / 14) * Math.PI * 2
             const dist = 42 + (p % 4) * 12
@@ -1202,7 +1211,6 @@ function ReasonsScene({ reasons }) {
               x: Math.cos(angle) * dist,
               y: Math.sin(angle) * dist - 10,
               rotate: (p % 2 === 0 ? 1 : -1) * (90 + p * 18),
-              icon: ['♥', '❤', '♡', '💗'][p % 4],
               size: 10 + (p % 3) * 4,
             }
           })
@@ -1211,7 +1219,7 @@ function ReasonsScene({ reasons }) {
             <motion.div
               key={i}
               variants={CHILD_VARIANTS}
-              className="relative min-h-[92px] overflow-visible px-1 py-2 sm:min-h-[112px] sm:px-2 sm:py-3"
+              className={`relative min-h-[92px] overflow-visible px-1 py-2 sm:min-h-[112px] sm:px-2 sm:py-3 ${isLastOdd ? 'col-span-2 justify-self-center w-full max-w-[18rem] sm:max-w-[22rem]' : ''}`}
             >
               <div className="relative flex min-h-[74px] items-center justify-center sm:min-h-[90px]">
                 <AnimatePresence mode="wait">
@@ -1233,16 +1241,16 @@ function ReasonsScene({ reasons }) {
                         transition={isBursting ? { duration: 0.35 } : { duration: 1.6, repeat: Infinity, ease: 'easeInOut', delay: i * 0.12 }}
                       >
                         <motion.span
-                          className="absolute text-7xl leading-none text-[#E25574] drop-shadow-[0_12px_22px_rgba(200,30,76,0.28)]"
+                          className="absolute text-[#E25574] drop-shadow-[0_12px_22px_rgba(200,30,76,0.28)]"
                           animate={isBursting ? { opacity: [1, 1, 0], filter: ['blur(0px)', 'blur(0px)', 'blur(2px)'] } : { opacity: 1 }}
                           transition={{ duration: 0.45 }}
                         >
-                          ♥
+                          <HeartIcon className="h-16 w-16 sm:h-20 sm:w-20" />
                         </motion.span>
                         {isBursting && (
                           <>
-                            <motion.span className="absolute left-[14px] top-3 text-3xl text-[#D94A6A]" initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }} animate={{ x: -18, y: 16, opacity: 0, rotate: -35 }} transition={{ duration: 0.75, ease: 'easeOut' }}>♥</motion.span>
-                            <motion.span className="absolute right-[14px] top-3 text-3xl text-[#F06A8A]" initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }} animate={{ x: 18, y: 18, opacity: 0, rotate: 35 }} transition={{ duration: 0.75, ease: 'easeOut' }}>♥</motion.span>
+                            <motion.span className="absolute left-[14px] top-3 text-[#D94A6A]" initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }} animate={{ x: -18, y: 16, opacity: 0, rotate: -35 }} transition={{ duration: 0.75, ease: 'easeOut' }}><HeartIcon className="h-8 w-8" /></motion.span>
+                            <motion.span className="absolute right-[14px] top-3 text-[#F06A8A]" initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }} animate={{ x: 18, y: 18, opacity: 0, rotate: 35 }} transition={{ duration: 0.75, ease: 'easeOut' }}><HeartIcon className="h-8 w-8" /></motion.span>
                           </>
                         )}
                       </motion.div>
@@ -1253,12 +1261,12 @@ function ReasonsScene({ reasons }) {
                             <motion.span
                               key={p.id}
                               className="absolute text-[#E46A86]"
-                              style={{ fontSize: p.size }}
+                              style={{ width: p.size, height: p.size }}
                               initial={{ x: 0, y: 0, opacity: 1, scale: 0.8, rotate: 0 }}
                               animate={{ x: p.x, y: p.y, opacity: 0, scale: 0.35, rotate: p.rotate }}
                               transition={{ duration: 0.85, ease: 'easeOut' }}
                             >
-                              {p.icon}
+                              <HeartIcon className="h-full w-full" />
                             </motion.span>
                           ))}
                         </div>
@@ -1288,18 +1296,18 @@ function ReasonsScene({ reasons }) {
                         </div>
 
                         <p className="mx-auto mt-2 max-w-md bg-gradient-to-r from-[#8E1C3A] via-[#C55273] to-[#A61731] bg-clip-text font-serif text-base font-normal italic leading-6 tracking-[0.01em] text-transparent sm:text-lg sm:leading-7">
-                          <span className="mr-1.5 text-[#D98AA0]" aria-hidden="true">“</span>
+                          <span className="mr-1.5 text-[#D98AA0]" aria-hidden="true">?</span>
                           {reason}
-                          <span className="ml-1 text-[#D98AA0]" aria-hidden="true">”</span>
+                          <span className="ml-1 text-[#D98AA0]" aria-hidden="true">?</span>
                         </p>
 
                         <motion.div
-                          className="mt-2 text-sm text-[#E7A9BA]"
+                          className="mt-2 flex justify-center text-[#E7A9BA]"
                           aria-hidden="true"
                           animate={{ scale: [1, 1.18, 1], y: [0, -2, 0], opacity: [0.6, 1, 0.6] }}
                           transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
                         >
-                          ♥
+                          <HeartIcon className="h-4 w-4" />
                         </motion.div>
                       </div>
                     </motion.div>
@@ -1435,7 +1443,7 @@ function AnniversaryVideoScene({ heading, onNext }) {
             transition={{ delay: 0.35, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             className="font-serif text-lg font-semibold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] sm:text-xl md:text-2xl"
           >
-            Happy Anniversary{heading !== 'Your love story' ? `, ${heading}` : ''}!
+            Happy Anniversary{heading !== 'Your love story' ? ` ${heading}` : ''}
           </motion.p>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9, duration: 0.6 }} className="mt-1 text-[9px] uppercase tracking-[0.18em] text-white/85 sm:text-[10px]">
             ✦ Here&apos;s to many more ✦
