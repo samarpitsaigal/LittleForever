@@ -15,7 +15,7 @@ const giftLinks = [
 const policyLinks = ['Privacy', 'Terms', 'Refunds', 'Cookies']
 
 const Footer = () => {
-  const { launchBirthday } = useBirthdayLaunch()
+  const { launchBirthday, launchAnniversary } = useBirthdayLaunch()
 
   return (
     <footer className="mt-16 bg-[#211d29] text-white">
@@ -39,14 +39,19 @@ const Footer = () => {
             {giftLinks.map((gift) => (
               <Link
                 key={gift}
-                to={gift === 'Birthday' ? '/birthday' : '/'}
+                to={gift === 'Birthday' ? '/birthday' : gift === 'Anniversary' ? '/anniversary' : '/'}
                 onClick={
                   gift === 'Birthday'
                     ? (event) => {
                         event.preventDefault()
                         launchBirthday()
                       }
-                    : undefined
+                    : gift === 'Anniversary'
+                      ? (event) => {
+                          event.preventDefault()
+                          launchAnniversary()
+                        }
+                      : undefined
                 }
                 className="transition-colors hover:text-pink-400"
               >
