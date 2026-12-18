@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { assetUrl, getAnniversaryGift, unlockAnniversaryGift } from '../api/anniversary'
 import BirthdayTransition from '../components/BirthdayTransition'
+import MagicHoldGate from '../components/MagicHoldGate'
 import { playChime, playClick, playTick } from '../utils/sfx'
 
 function formatDuration(totalSeconds) {
@@ -142,7 +143,8 @@ function BeforeAfter({ beforeSrc, afterSrc }) {
   )
 }
 
-const ANNIVERSARY_IMAGE = '/Anniversary/romentic%20pink.png'
+const ANNIVERSARY_IMAGE = '/Anniversary/pink.jpeg'
+const ANNIVERSARY_IMAGE_WIDE = '/Anniversary/pink1%20.jpeg'
 const ANNIVERSARY_VIDEO = '/Anniversary/6e2dca96499f0bbbe158b7b5b987e6b8_720w.mp4'
 const SCENE_VARIANTS = {
   intro: {
@@ -340,9 +342,11 @@ function SceneDecor() {
 
 // Full-screen canvas shred: the anniversary image starts as tiny scattered
 // pieces and the pieces fly back together to form the complete picture.
-function ImageShredCanvas({ src, className = '' }) {
+function ImageShredCanvas({ src, wideSrc, className = '' }) {
   const canvasRef = useRef(null)
   const wrapRef = useRef(null)
+  const mobile = useIsMobile(640)
+  const activeSrc = mobile || !wideSrc ? src : wideSrc
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -399,14 +403,16 @@ function ImageShredCanvas({ src, className = '' }) {
         o.drawImage(img, (w - img.width * cover) / 2, (h - img.height * cover) / 2, img.width * cover, img.height * cover)
         o.restore()
 
-        // Full image, centered and properly visible (contain-fit).
-        const contain = Math.min(w / img.width, h / img.height)
-        const dw = img.width * contain
-        const dh = img.height * contain
+        // Mobile: portrait cover-fit (full screen, as before).
+        // Desktop: scale to the full screen width and crop vertically so the
+        // image reads as a wide horizontal banner instead of a tall portrait.
         const narrow = w < 640
+        const fitScale = Math.max(w / img.width, h / img.height)
+        const dw = img.width * fitScale
+        const dh = img.height * fitScale
         const dx = (w - dw) / 2
-        const dy = (h - dh) / 2 - (narrow ? Math.min(h * 0.05, dh * 0.05) : 0)
-        o.drawImage(img, dx, Math.max(-dh * 0.15, dy), dw, dh)
+        const dy = narrow ? (h - dh) / 2 : (h - dh) * 0.38
+        o.drawImage(img, dx, dy, dw, dh)
 
         // Soft dark film so the wish text on top stays readable.
         o.fillStyle = 'rgba(40, 10, 22, 0.24)'
@@ -478,7 +484,7 @@ function ImageShredCanvas({ src, className = '' }) {
       img.onerror = () => {
         if (!disposed) drawStatic(img, w, h)
       }
-      img.src = src
+      img.src = activeSrc
     }
 
     loadAndPlay()
@@ -493,10 +499,15 @@ function ImageShredCanvas({ src, className = '' }) {
       window.cancelAnimationFrame(raf)
       window.removeEventListener('resize', onResize)
     }
-  }, [src])
+  }, [activeSrc])
 
   return (
-    <div ref={wrapRef} className={`relative h-full w-full ${className}`}>
+    <div ref={wrapRef} className={`relative h-full min-h-[100dvh] w-full ${className}`}>
+      <div
+        className="absolute inset-0 bg-cover bg-center"
+        style={{ backgroundImage: `url("${activeSrc}")` }}
+        aria-hidden="true"
+      />
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" role="img" aria-label="Happy Anniversary" />
     </div>
   )
@@ -543,34 +554,69 @@ function IntroScene({ data }) {
   const hasNames = coupleName || partnerName
 
   return (
-    <div className="relative h-full w-full">
-      <ImageShredCanvas src={ANNIVERSARY_IMAGE} />
+    <div className="relative h-full min-h-[100dvh] w-full">
+      <ImageShredCanvas src={ANNIVERSARY_IMAGE} wideSrc={ANNIVERSARY_IMAGE_WIDE} />
 
-      <div className="pointer-events-none absolute inset-0 z-10 flex translate-x-4 flex-col items-center justify-center px-4 text-center sm:translate-x-8 sm:px-10">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(58,14,28,0.45)_0%,rgba(58,14,28,0.15)_45%,transparent_75%)]" />
+      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-5 pb-16 text-center sm:px-10 sm:pb-10">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(58,14,28,0.5)_0%,rgba(58,14,28,0.18)_48%,transparent_78%)]" />
 
         <motion.p
-          initial={{ opacity: 0, y: 24, filter: 'blur(10px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          transition={{ duration: 1, delay: 0.9, ease: [0.22, 1, 0.36, 1] }}
-          className="relative whitespace-nowrap bg-gradient-to-r from-[#FFE3EA] via-white to-[#F6C9D6] bg-clip-text font-serif text-3xl font-semibold tracking-wide text-transparent drop-shadow-[0_6px_24px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl"
+          initial={{ opacity: 0, y: 12, letterSpacing: '0.7em' }}
+          animate={{ opacity: 1, y: 0, letterSpacing: '0.32em' }}
+          transition={{ duration: 1.1, delay: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          className="relative flex items-center gap-3 text-[10px] font-semibold uppercase text-[#FFE3BC]/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)] sm:gap-4 sm:text-xs"
         >
-          Happy Anniversary
+          <span className="h-px w-8 bg-gradient-to-r from-transparent to-[#FFD9A8]/80 sm:w-12" />
+          Forever &amp; Always
+          <span className="h-px w-8 bg-gradient-to-l from-transparent to-[#FFD9A8]/80 sm:w-12" />
         </motion.p>
+
+        <motion.h1
+          initial={{ opacity: 0, y: 32, scale: 0.9, filter: 'blur(12px)' }}
+          animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+          transition={{ duration: 1.1, delay: 0.85, ease: [0.16, 1, 0.3, 1] }}
+          className="relative mt-3 flex flex-col items-center leading-none sm:mt-4"
+        >
+          <motion.span
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: 1, ease: [0.22, 1, 0.36, 1] }}
+            className="block bg-clip-text text-5xl leading-[0.85] text-transparent sm:text-7xl md:text-8xl"
+            style={{
+              fontFamily: "'Great Vibes', cursive",
+              backgroundImage: 'linear-gradient(180deg, #fff7e6 0%, #ffd9d9 45%, #f3a6b8 100%)',
+              filter: 'drop-shadow(0 0 14px rgba(255,224,178,0.85)) drop-shadow(0 4px 12px rgba(130,15,50,0.55))',
+            }}
+          >
+            Happy
+          </motion.span>
+          <motion.span
+            initial={{ opacity: 0, y: 22 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: 1.25, ease: [0.22, 1, 0.36, 1] }}
+            className="-mt-2 block bg-clip-text text-5xl leading-[1.05] text-transparent sm:text-7xl md:text-9xl"
+            style={{
+              fontFamily: "'Great Vibes', cursive",
+              backgroundImage: 'linear-gradient(180deg, #fff7e6 0%, #ffd9d9 45%, #f3a6b8 100%)',
+              filter: 'drop-shadow(0 0 16px rgba(255,224,178,0.9)) drop-shadow(0 4px 14px rgba(130,15,50,0.6))',
+            }}
+          >
+            Anniversary
+          </motion.span>
+        </motion.h1>
 
         {hasNames && (
           <motion.div
-            initial={{ opacity: 0, y: 18, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.9, delay: 1.5, ease: [0.22, 1, 0.36, 1] }}
-            className="relative mt-3 flex w-full flex-row flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:mt-4 sm:gap-x-4 sm:gap-y-2"
+            initial={{ opacity: 0, y: 22 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: 1.6, ease: [0.16, 1, 0.3, 1] }}
+            className="relative mt-5 flex w-full flex-row flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:mt-7 sm:gap-x-5"
           >
             {coupleName && (
               <motion.span
-                animate={{ y: [0, -4, 0] }}
-                transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+                animate={{ y: [0, -5, 0] }}
+                transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
                 className="bg-gradient-to-r from-[#FFD1A9] via-[#FFF1C9] to-[#FFB6C9] bg-clip-text font-serif text-2xl font-bold italic tracking-wide text-transparent drop-shadow-[0_4px_18px_rgba(255,170,190,0.55)] sm:text-4xl lg:text-5xl"
-                style={{ textShadow: '0 0 30px rgba(255, 210, 170, 0.25)' }}
               >
                 {coupleName}
               </motion.span>
@@ -579,9 +625,9 @@ function IntroScene({ data }) {
             {coupleName && partnerName && (
               <motion.span
                 initial={{ opacity: 0, scale: 0.4 }}
-                animate={{ opacity: 1, scale: [1, 1.35, 1], rotate: [0, -8, 8, 0] }}
-                transition={{ opacity: { duration: 0.5, delay: 1.9 }, scale: { duration: 1.2, delay: 2, repeat: Infinity, ease: 'easeInOut' }, rotate: { duration: 1.2, delay: 2, repeat: Infinity, ease: 'easeInOut' } }}
-                className="inline-flex items-center justify-center text-[#FF5C8A] drop-shadow-[0_0_18px_rgba(255,92,138,0.9)] sm:mx-1"
+                animate={{ opacity: 1, scale: [1, 1.32, 1], rotate: [0, -10, 10, 0] }}
+                transition={{ opacity: { duration: 0.5, delay: 1.95 }, scale: { duration: 1.2, delay: 2.1, repeat: Infinity, ease: 'easeInOut' }, rotate: { duration: 1.2, delay: 2.1, repeat: Infinity, ease: 'easeInOut' } }}
+                className="inline-flex items-center justify-center text-[#FF6D98] drop-shadow-[0_0_18px_rgba(255,109,152,0.9)] sm:mx-1"
                 aria-hidden="true"
               >
                 <svg viewBox="0 0 24 24" className="h-7 w-7 sm:h-10 sm:w-10" fill="currentColor">
@@ -592,10 +638,9 @@ function IntroScene({ data }) {
 
             {partnerName && (
               <motion.span
-                animate={{ y: [0, -4, 0] }}
-                transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+                animate={{ y: [0, -5, 0] }}
+                transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
                 className="bg-gradient-to-r from-[#FFB6C9] via-[#FFF1C9] to-[#FFD1A9] bg-clip-text font-serif text-2xl font-bold italic tracking-wide text-transparent drop-shadow-[0_4px_18px_rgba(255,170,190,0.55)] sm:text-4xl lg:text-5xl"
-                style={{ textShadow: '0 0 30px rgba(255, 182, 201, 0.25)' }}
               >
                 {partnerName}
               </motion.span>
@@ -603,14 +648,30 @@ function IntroScene({ data }) {
           </motion.div>
         )}
 
-        {hasNames && (
-          <motion.div
-            initial={{ opacity: 0, scaleX: 0 }}
-            animate={{ opacity: 1, scaleX: 1 }}
-            transition={{ duration: 0.9, delay: 2.1, ease: 'easeOut' }}
-            className="relative mt-5 h-px w-40 origin-center bg-gradient-to-r from-transparent via-[#FFD1A9] to-transparent sm:mt-6 sm:w-64"
+        <motion.div
+          initial={{ opacity: 0, scaleX: 0 }}
+          animate={{ opacity: 1, scaleX: 1 }}
+          transition={{ duration: 0.9, delay: 2.1, ease: 'easeOut' }}
+          className="relative mt-6 flex w-48 items-center justify-center sm:mt-8 sm:w-72"
+          aria-hidden="true"
+        >
+          <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#FFD9A8]/80" />
+          <motion.span
+            animate={{ rotate: 45, scale: [1, 1.3, 1], opacity: [0.7, 1, 0.7] }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+            className="mx-3 h-2 w-2 bg-[#FFE3BC] shadow-[0_0_14px_#FFD9A8]"
           />
-        )}
+          <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#FFD9A8]/80" />
+        </motion.div>
+
+        <motion.p
+          initial={{ opacity: 0, y: 12, filter: 'blur(6px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          transition={{ duration: 0.9, delay: 2.35, ease: [0.22, 1, 0.36, 1] }}
+          className="relative mt-4 font-script text-base text-[#FFE9EE]/90 drop-shadow-[0_3px_12px_rgba(0,0,0,0.6)] sm:text-xl"
+        >
+          Every moment with you is my favourite.
+        </motion.p>
       </div>
     </div>
   )
@@ -1625,7 +1686,7 @@ function GiftReveal({ data }) {
   }
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] text-[#1E1E1E]">
+    <div className="relative flex min-h-[100dvh] w-full flex-col overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] text-[#1E1E1E]">
       <CelebrationHearts />
       <SceneDecor />
 
@@ -1667,7 +1728,7 @@ function GiftReveal({ data }) {
         <AnimatePresence mode="wait">
           <motion.div
             key="intro-full"
-            className="absolute inset-0 z-[5]"
+            className="absolute inset-0 z-[5] min-h-[100dvh]"
             initial={{ opacity: 0, scale: 1.06 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
@@ -1775,6 +1836,7 @@ export default function AnniversaryGiftView() {
   const [revealedData, setRevealedData] = useState(null)
   const [celebrating, setCelebrating] = useState(false)
   const [unlocked, setUnlocked] = useState(false)
+  const [giftOpened, setGiftOpened] = useState(false)
 
   const info = lookup.slug === slug ? lookup.info : null
   const loadError = lookup.slug === slug ? lookup.error : ''
@@ -1812,6 +1874,7 @@ export default function AnniversaryGiftView() {
       const gift = await unlockAnniversaryGift(slug, enteredPin)
       playChime()
       setRevealedData(gift)
+      setGiftOpened(false)
       setPinError('')
       setCelebrating(true)
     } catch (err) {
@@ -1824,6 +1887,7 @@ export default function AnniversaryGiftView() {
   }
 
   const revealGift = useCallback(() => setUnlocked(true), [])
+  const openGift = useCallback(() => setGiftOpened(true), [])
   const finishCelebration = useCallback(() => setCelebrating(false), [])
 
   if (isLoading) {
@@ -1860,7 +1924,36 @@ export default function AnniversaryGiftView() {
     return (
       <>
         {unlocked ? (
-          <GiftReveal data={revealedData} />
+          <div className="relative min-h-[100dvh] w-full overflow-hidden">
+            <AnimatePresence initial={false}>
+              {giftOpened ? (
+                <motion.div
+                  key="gift-reveal"
+                  className="absolute inset-0"
+                  initial={{ opacity: 0, scale: 1.07 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <GiftReveal data={revealedData} />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="magic-hold-gate"
+                  className="absolute inset-0"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, scale: 1.18 }}
+                  transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  <MagicHoldGate
+                    coupleName={info?.coupleName || revealedData?.coupleName}
+                    partnerName={info?.partnerName || revealedData?.partnerName}
+                    onComplete={openGift}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         ) : (
           <LockedGate
             coupleName={info?.coupleName}
