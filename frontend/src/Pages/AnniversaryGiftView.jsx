@@ -546,14 +546,14 @@ function IntroScene({ data }) {
     <div className="relative h-full w-full">
       <ImageShredCanvas src={ANNIVERSARY_IMAGE} />
 
-      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center pl-10 pr-4 text-center sm:pl-28 sm:pr-10">
+      <div className="pointer-events-none absolute inset-0 z-10 flex translate-x-4 flex-col items-center justify-center px-4 text-center sm:translate-x-8 sm:px-10">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(58,14,28,0.45)_0%,rgba(58,14,28,0.15)_45%,transparent_75%)]" />
 
         <motion.p
           initial={{ opacity: 0, y: 24, filter: 'blur(10px)' }}
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           transition={{ duration: 1, delay: 0.9, ease: [0.22, 1, 0.36, 1] }}
-          className="relative bg-gradient-to-r from-[#FFE3EA] via-white to-[#F6C9D6] bg-clip-text font-serif text-4xl font-semibold tracking-wide text-transparent drop-shadow-[0_6px_24px_rgba(0,0,0,0.55)] sm:text-6xl lg:text-7xl"
+          className="relative whitespace-nowrap bg-gradient-to-r from-[#FFE3EA] via-white to-[#F6C9D6] bg-clip-text font-serif text-3xl font-semibold tracking-wide text-transparent drop-shadow-[0_6px_24px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl"
         >
           Happy Anniversary
         </motion.p>
@@ -563,13 +563,13 @@ function IntroScene({ data }) {
             initial={{ opacity: 0, y: 18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.9, delay: 1.5, ease: [0.22, 1, 0.36, 1] }}
-            className="relative mt-5 flex w-full flex-col items-center justify-center gap-y-1 sm:mt-6 sm:flex-row sm:flex-wrap sm:gap-x-4 sm:gap-y-2"
+            className="relative mt-3 flex w-full flex-row flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:mt-4 sm:gap-x-4 sm:gap-y-2"
           >
             {coupleName && (
               <motion.span
                 animate={{ y: [0, -4, 0] }}
                 transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-                className="bg-gradient-to-r from-[#FFD1A9] via-[#FFF1C9] to-[#FFB6C9] bg-clip-text font-serif text-3xl font-bold italic tracking-wide text-transparent drop-shadow-[0_4px_18px_rgba(255,170,190,0.55)] sm:text-5xl lg:text-6xl"
+                className="bg-gradient-to-r from-[#FFD1A9] via-[#FFF1C9] to-[#FFB6C9] bg-clip-text font-serif text-2xl font-bold italic tracking-wide text-transparent drop-shadow-[0_4px_18px_rgba(255,170,190,0.55)] sm:text-4xl lg:text-5xl"
                 style={{ textShadow: '0 0 30px rgba(255, 210, 170, 0.25)' }}
               >
                 {coupleName}
@@ -584,7 +584,7 @@ function IntroScene({ data }) {
                 className="inline-flex items-center justify-center text-[#FF5C8A] drop-shadow-[0_0_18px_rgba(255,92,138,0.9)] sm:mx-1"
                 aria-hidden="true"
               >
-                <svg viewBox="0 0 24 24" className="h-9 w-9 sm:h-12 sm:w-12" fill="currentColor">
+                <svg viewBox="0 0 24 24" className="h-7 w-7 sm:h-10 sm:w-10" fill="currentColor">
                   <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
                 </svg>
               </motion.span>
@@ -594,7 +594,7 @@ function IntroScene({ data }) {
               <motion.span
                 animate={{ y: [0, -4, 0] }}
                 transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
-                className="bg-gradient-to-r from-[#FFB6C9] via-[#FFF1C9] to-[#FFD1A9] bg-clip-text font-serif text-3xl font-bold italic tracking-wide text-transparent drop-shadow-[0_4px_18px_rgba(255,170,190,0.55)] sm:text-5xl lg:text-6xl"
+                className="bg-gradient-to-r from-[#FFB6C9] via-[#FFF1C9] to-[#FFD1A9] bg-clip-text font-serif text-2xl font-bold italic tracking-wide text-transparent drop-shadow-[0_4px_18px_rgba(255,170,190,0.55)] sm:text-4xl lg:text-5xl"
                 style={{ textShadow: '0 0 30px rgba(255, 182, 201, 0.25)' }}
               >
                 {partnerName}
