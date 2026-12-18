@@ -403,7 +403,10 @@ function ImageShredCanvas({ src, className = '' }) {
         const contain = Math.min(w / img.width, h / img.height)
         const dw = img.width * contain
         const dh = img.height * contain
-        o.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh)
+        const narrow = w < 640
+        const dx = (w - dw) / 2
+        const dy = (h - dh) / 2 - (narrow ? Math.min(h * 0.12, dh * 0.12) : 0)
+        o.drawImage(img, dx, Math.max(-dh * 0.15, dy), dw, dh)
 
         // Soft dark film so the wish text on top stays readable.
         o.fillStyle = 'rgba(40, 10, 22, 0.24)'
@@ -1414,7 +1417,7 @@ function AnniversaryVideoScene({ heading, onNext }) {
       >
         <video
           ref={videoRef}
-          className="block h-[48vh] max-h-[620px] w-auto max-w-full object-contain sm:h-[55vh] md:h-[60vh]"
+          className="block h-[60vh] max-h-[820px] w-auto max-w-full object-contain sm:h-[68vh] md:h-[76vh]"
           src={ANNIVERSARY_VIDEO}
           playsInline
           controls
@@ -1430,11 +1433,11 @@ function AnniversaryVideoScene({ heading, onNext }) {
             initial={{ opacity: 0, y: -14, filter: 'blur(6px)' }}
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             transition={{ delay: 0.35, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            className="font-serif text-2xl font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] sm:text-3xl"
+            className="font-serif text-lg font-semibold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] sm:text-xl md:text-2xl"
           >
             Happy Anniversary{heading !== 'Your love story' ? `, ${heading}` : ''}!
           </motion.p>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9, duration: 0.6 }} className="mt-1 text-[11px] uppercase tracking-[0.25em] text-white/85">
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9, duration: 0.6 }} className="mt-1 text-[9px] uppercase tracking-[0.18em] text-white/85 sm:text-[10px]">
             ✦ Here&apos;s to many more ✦
           </motion.p>
         </div>
