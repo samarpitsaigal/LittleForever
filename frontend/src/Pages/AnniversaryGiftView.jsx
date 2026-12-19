@@ -333,7 +333,7 @@ function SceneDecor() {
           animate={{ y: [0, -16, 0], opacity: [0.3, 1, 0.3], rotate: [0, 18, 0] }}
           transition={{ duration: spark.dur, delay: spark.delay, repeat: Infinity, ease: 'easeInOut' }}
         >
-          {spark.icon === '?' || spark.icon === '?' ? <HeartIcon className="h-[1em] w-[1em]" /> : spark.icon}
+          {spark.icon === '♥' || spark.icon === '❤' ? <HeartIcon className="h-[1em] w-[1em]" /> : spark.icon}
         </motion.span>
       ))}
     </div>
@@ -1357,9 +1357,9 @@ function ReasonsScene({ reasons }) {
                         </div>
 
                         <p className="mx-auto mt-2 max-w-md bg-gradient-to-r from-[#8E1C3A] via-[#C55273] to-[#A61731] bg-clip-text font-serif text-base font-normal italic leading-6 tracking-[0.01em] text-transparent sm:text-lg sm:leading-7">
-                          <span className="mr-1.5 text-[#D98AA0]" aria-hidden="true">?</span>
+                          <span className="mr-1.5 text-[#D98AA0]" aria-hidden="true">♥</span>
                           {reason}
-                          <span className="ml-1 text-[#D98AA0]" aria-hidden="true">?</span>
+                          <span className="ml-1 text-[#D98AA0]" aria-hidden="true">♥</span>
                         </p>
 
                         <motion.div
@@ -1383,21 +1383,91 @@ function ReasonsScene({ reasons }) {
   )
 }
 
+const PROMISE_GRADIENTS = [
+  'linear-gradient(135deg, #FFF8FB 0%, #FFE6EF 55%, #FBDCE7 100%)',
+  'linear-gradient(135deg, #FFFBF4 0%, #FFF0DA 55%, #FBE4CF 100%)',
+  'linear-gradient(135deg, #FFF7FB 0%, #FBE6F4 55%, #F6DCEB 100%)',
+  'linear-gradient(135deg, #FCF7FF 0%, #F3E6FA 55%, #FBE2EE 100%)',
+  'linear-gradient(135deg, #FFF8F2 0%, #FFEADD 55%, #FFDEE6 100%)',
+]
+
 function PromisesScene({ promises }) {
   return (
-    <div className="mx-auto w-full max-w-2xl text-center">
-      <SceneEyebrow>Forever &amp; always</SceneEyebrow>
-      <div className="mt-2 flex items-center justify-center gap-4">
-        <SceneTitle>My promises to you</SceneTitle>
-        <motion.span variants={CHILD_VARIANTS} className="font-serif text-4xl text-[#E7A9BA]" aria-hidden="true">∞</motion.span>
+    <div className="relative mx-auto w-full max-w-2xl text-center">
+      <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+        <motion.div
+          className="absolute left-[12%] top-[18%] h-40 w-40 rounded-full bg-[#FBE3EA]/70 blur-3xl"
+          animate={{ scale: [1, 1.25, 1], x: [0, 18, 0], opacity: [0.5, 0.85, 0.5] }}
+          transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className="absolute bottom-[12%] right-[10%] h-44 w-44 rounded-full bg-[#FFF0D8]/70 blur-3xl"
+          animate={{ scale: [1, 1.2, 1], y: [0, -16, 0], opacity: [0.5, 0.85, 0.5] }}
+          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}
+        />
       </div>
-      <div className="mt-7 grid gap-3 text-left sm:grid-cols-2">
+
+      <div className="relative z-10">
+        <SceneEyebrow>Forever &amp; always</SceneEyebrow>
+        <div className="mt-2 flex items-center justify-center gap-4">
+          <SceneTitle>My promises to you</SceneTitle>
+          <motion.span variants={CHILD_VARIANTS} className="inline-flex" aria-hidden="true">
+            <motion.span
+              className="bg-gradient-to-br from-[#C81E4C] via-[#E36A88] to-[#F0A6BE] bg-clip-text font-serif text-4xl text-transparent drop-shadow-[0_0_14px_rgba(231,169,186,0.7)]"
+              animate={{ scale: [1, 1.2, 1], rotate: [0, 12, -12, 0] }}
+              transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              ∞
+            </motion.span>
+          </motion.span>
+        </div>
+
+        <div className="mt-7 grid gap-3 text-left sm:grid-cols-2">
         {promises.map((promise, i) => (
-          <motion.div key={i} variants={CHILD_VARIANTS} className="flex items-start gap-3 rounded-2xl border border-[#ECDADD] bg-gradient-to-br from-white to-[#FFF8FA] px-4 py-4 shadow-sm">
-            <span className="mt-0.5 shrink-0 text-[#C81E4C]" aria-hidden="true">♥</span>
-            <p className="font-serif text-lg italic text-[#4A2F38]">{promise}</p>
+          <motion.div
+            key={i}
+            variants={CHILD_VARIANTS}
+            whileHover={{ y: -6, scale: 1.02 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+            className="group relative flex items-start gap-3 overflow-hidden rounded-2xl border border-white/80 px-5 py-5 shadow-[0_16px_36px_-20px_rgba(166,23,49,0.5)] ring-1 ring-[#F0D8DF]/70 transition-shadow duration-300 hover:shadow-[0_24px_48px_-20px_rgba(166,23,49,0.55)] animate-gradient-x"
+            style={{
+              backgroundImage: PROMISE_GRADIENTS[i % PROMISE_GRADIENTS.length],
+              backgroundSize: '180% 180%',
+            }}
+          >
+            <motion.span
+              className="pointer-events-none absolute inset-0"
+              style={{
+                backgroundImage: 'linear-gradient(120deg, transparent 25%, rgba(255,255,255,0.7) 50%, transparent 75%)',
+                backgroundSize: '220% 100%',
+              }}
+              animate={{ backgroundPosition: ['200% 0', '-200% 0'] }}
+              transition={{ duration: 4.5, repeat: Infinity, ease: 'linear', delay: i * 0.55 }}
+              aria-hidden="true"
+            />
+            <motion.span
+              className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-[#F6B9CC]/45 blur-2xl"
+              animate={{ scale: [1, 1.35, 1], opacity: [0.45, 0.9, 0.45] }}
+              transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: i * 0.3 }}
+              aria-hidden="true"
+            />
+            <motion.span
+              className="relative z-10 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#C81E4C] to-[#E36A88] text-sm text-white shadow-[0_8px_18px_-8px_rgba(200,30,76,0.9)]"
+              animate={{ scale: [1, 1.12, 1], rotate: [0, -10, 10, 0] }}
+              transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut', delay: i * 0.25 }}
+              aria-hidden="true"
+            >
+              ♥
+            </motion.span>
+            <div className="relative z-10 min-w-0">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-[#B35A72]">
+                Promise {String(i + 1).padStart(2, '0')}
+              </span>
+              <p className="mt-1 font-serif text-lg italic leading-7 text-[#4A2F38]">{promise}</p>
+            </div>
           </motion.div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -1405,23 +1475,88 @@ function PromisesScene({ promises }) {
 
 function NoteScene({ note, coupleName }) {
   return (
-    <div className="mx-auto w-full max-w-2xl text-center">
-      <SceneEyebrow>A letter for you</SceneEyebrow>
-      <SceneTitle>A little love note</SceneTitle>
-      <motion.div
-        variants={CHILD_VARIANTS}
-        className="relative mt-7 overflow-hidden rounded-3xl border border-[#ECDADD] bg-white p-7 text-left shadow-[0_25px_60px_-25px_rgba(120,50,70,0.4)] sm:p-9"
-      >
-        <span className="pointer-events-none absolute left-4 top-3 text-lg text-[#C81E4C]/25" aria-hidden="true">❦</span>
-        <span className="pointer-events-none absolute bottom-3 right-4 text-lg text-[#C81E4C]/25" aria-hidden="true">❦</span>
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.05]"
-          style={{ backgroundImage: 'repeating-linear-gradient(180deg, transparent 0, transparent 31px, #7A3E52 32px)' }}
-          aria-hidden="true"
+    <div className="relative mx-auto w-full max-w-2xl text-center">
+      <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+        <motion.div
+          className="absolute -left-6 top-[14%] h-44 w-44 rounded-full bg-[#FBE3EA]/75 blur-3xl"
+          animate={{ scale: [1, 1.25, 1], x: [0, 16, 0], opacity: [0.5, 0.85, 0.5] }}
+          transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
         />
-        <p className="relative whitespace-pre-wrap font-serif text-xl italic leading-8 text-[#4A2F38] sm:text-2xl sm:leading-10">{note}</p>
-        {coupleName && <p className="relative mt-6 text-right font-serif text-lg italic text-[#A03A58]">Always yours, {coupleName}</p>}
-      </motion.div>
+        <motion.div
+          className="absolute -right-6 bottom-[10%] h-48 w-48 rounded-full bg-[#FFF0D8]/75 blur-3xl"
+          animate={{ scale: [1, 1.2, 1], y: [0, -18, 0], opacity: [0.5, 0.85, 0.5] }}
+          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}
+        />
+      </div>
+
+      <div className="relative z-10">
+        <SceneEyebrow>A letter for you</SceneEyebrow>
+        <SceneTitle>A little love note</SceneTitle>
+        <motion.div
+          variants={CHILD_VARIANTS}
+          whileHover={{ y: -5, scale: 1.01 }}
+          transition={{ type: 'spring', stiffness: 240, damping: 20 }}
+          className="relative mt-7 overflow-hidden rounded-3xl border border-white/80 p-7 text-left shadow-[0_25px_60px_-25px_rgba(120,50,70,0.5)] ring-1 ring-[#F0D8DF]/80 animate-gradient-x"
+          style={{
+            backgroundImage: 'linear-gradient(135deg, #FFF9FB 0%, #FFE7EF 50%, #FDE4EA 100%)',
+            backgroundSize: '180% 180%',
+          }}
+        >
+          <motion.span
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage: 'linear-gradient(120deg, transparent 25%, rgba(255,255,255,0.7) 50%, transparent 75%)',
+              backgroundSize: '220% 100%',
+            }}
+            animate={{ backgroundPosition: ['200% 0', '-200% 0'] }}
+            transition={{ duration: 5, repeat: Infinity, ease: 'linear' }}
+            aria-hidden="true"
+          />
+          <motion.span
+            className="pointer-events-none absolute inset-0 opacity-[0.06]"
+            style={{ backgroundImage: 'repeating-linear-gradient(180deg, transparent 0, transparent 31px, #7A3E52 32px)' }}
+            animate={{ y: [0, 0, 6, 6] }}
+            transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+            aria-hidden="true"
+          />
+          <motion.span
+            className="pointer-events-none absolute left-4 top-3 text-lg text-[#C81E4C]/35"
+            animate={{ rotate: [0, 12, -12, 0], scale: [1, 1.18, 1] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+            aria-hidden="true"
+          >
+            ❦
+          </motion.span>
+          <motion.span
+            className="pointer-events-none absolute bottom-3 right-4 text-lg text-[#C81E4C]/35"
+            animate={{ rotate: [0, -12, 12, 0], scale: [1, 1.18, 1] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
+            aria-hidden="true"
+          >
+            ❦
+          </motion.span>
+
+          <div className="relative z-10">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#F0D8DF] bg-white/75 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#B35A72] shadow-sm backdrop-blur-sm">
+              <span aria-hidden="true">♥</span> Just for you
+            </span>
+            <p className="mt-5 whitespace-pre-wrap font-serif text-xl italic leading-8 text-[#4A2F38] sm:text-2xl sm:leading-10">{note}</p>
+            {coupleName && (
+              <p className="mt-6 flex items-center justify-end gap-2 text-right font-serif text-lg italic text-[#A03A58]">
+                <motion.span
+                  className="text-[#E36A88]"
+                  animate={{ scale: [1, 1.2, 1], rotate: [0, -10, 10, 0] }}
+                  transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+                  aria-hidden="true"
+                >
+                  ♥
+                </motion.span>
+                Always yours, {coupleName}
+              </p>
+            )}
+          </div>
+        </motion.div>
+      </div>
     </div>
   )
 }
@@ -1521,7 +1656,20 @@ function AnniversaryVideoScene({ heading, onNext }) {
 function FinaleScene({ heading, coupleName }) {
   return (
     <div className="relative mx-auto w-full max-w-xl px-2 text-center">
-      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+        <motion.div
+          className="absolute -left-6 top-[16%] h-48 w-48 rounded-full bg-[#FBE3EA]/75 blur-3xl"
+          animate={{ scale: [1, 1.25, 1], x: [0, 18, 0], opacity: [0.5, 0.85, 0.5] }}
+          transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className="absolute -right-6 bottom-[12%] h-52 w-52 rounded-full bg-[#FFF0D8]/75 blur-3xl"
+          animate={{ scale: [1, 1.2, 1], y: [0, -18, 0], opacity: [0.5, 0.85, 0.5] }}
+          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}
+        />
+      </div>
+
+      <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true">
         {FINALE_SPARKS.map((spark, i) => (
           <motion.span
             key={i}
@@ -1535,40 +1683,91 @@ function FinaleScene({ heading, coupleName }) {
         ))}
       </div>
 
-      <motion.div variants={CHILD_VARIANTS} className="relative mx-auto flex h-28 w-28 items-center justify-center">
-        <motion.span className="absolute h-20 w-20 rounded-full border border-[#E7A9B8]" animate={{ scale: [1, 1.9], opacity: [0.7, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeOut' }} />
-        <motion.span className="absolute h-20 w-20 rounded-full border border-[#E7A9B8]" animate={{ scale: [1, 1.9], opacity: [0.7, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeOut', delay: 1.2 }} />
-        <motion.span
-          className="relative flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#FFE0E8] via-[#F9B6C8] to-[#EC8FA8] text-4xl shadow-[0_14px_40px_-10px_rgba(200,30,76,0.6)]"
-          animate={{ y: [0, -9, 0], rotate: [0, -6, 6, 0], scale: [1, 1.08, 1] }}
-          transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          ♥
-        </motion.span>
-      </motion.div>
-
-      <motion.div variants={CHILD_VARIANTS} className="relative mt-5 rounded-3xl border border-white/80 bg-white/75 p-7 shadow-[0_25px_60px_-25px_rgba(120,80,50,0.45)] backdrop-blur-sm sm:p-9">
-        <p className="relative text-[11px] font-semibold uppercase tracking-[0.35em] text-[#A61731]">Here&apos;s to us</p>
-        <h2 className="relative mt-3 font-serif text-3xl font-bold tracking-tight text-[#A61731] sm:text-5xl">Many more years together</h2>
-        <div className="relative mx-auto mt-5 h-px w-16 bg-gradient-to-r from-transparent via-[#E7B8C5] to-transparent" />
-        <p className="relative mt-5 text-base text-[#6E6365]">Happy Anniversary, {heading === 'Your love story' ? 'my love' : heading}. Thank you for being you, and for being mine.</p>
-        {coupleName && (
-          <div className="relative mt-7 flex items-center justify-center gap-3">
-            <span className="h-px w-8 bg-[#E7C9D0]" />
-            <p className="font-serif text-xl italic text-[#1E1E1E]">With all my love, {coupleName}</p>
-            <span className="h-px w-8 bg-[#E7C9D0]" />
-          </div>
-        )}
-      </motion.div>
-
-      <motion.div variants={CHILD_VARIANTS} className="mt-6 flex items-center justify-center gap-2">
-        {[0, 1, 2].map((i) => (
-          <motion.span key={i} className="text-lg text-[#C81E4C]" animate={{ y: [0, -7, 0], scale: [1, 1.25, 1] }} transition={{ duration: 1.4, repeat: Infinity, delay: i * 0.18, ease: 'easeInOut' }}>
+      <div className="relative z-20">
+        <motion.div variants={CHILD_VARIANTS} className="relative mx-auto flex h-28 w-28 items-center justify-center">
+          <motion.span className="absolute h-20 w-20 rounded-full border border-[#E7A9B8]" animate={{ scale: [1, 1.9], opacity: [0.7, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeOut' }} />
+          <motion.span className="absolute h-20 w-20 rounded-full border border-[#E7A9B8]" animate={{ scale: [1, 1.9], opacity: [0.7, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeOut', delay: 1.2 }} />
+          <motion.span
+            className="relative flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#FFE0E8] via-[#F9B6C8] to-[#EC8FA8] text-4xl shadow-[0_14px_40px_-10px_rgba(200,30,76,0.6)]"
+            animate={{ y: [0, -9, 0], rotate: [0, -6, 6, 0], scale: [1, 1.08, 1] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+          >
             ♥
           </motion.span>
-        ))}
-      </motion.div>
-      <motion.p variants={CHILD_VARIANTS} className="mt-4 text-[11px] uppercase tracking-[0.3em] text-[#B5A9AB]">Made with love, just for you</motion.p>
+        </motion.div>
+
+        <motion.div
+          variants={CHILD_VARIANTS}
+          whileHover={{ y: -5, scale: 1.01 }}
+          transition={{ type: 'spring', stiffness: 240, damping: 20 }}
+          className="relative mt-5 overflow-hidden rounded-3xl border border-white/80 p-7 shadow-[0_25px_60px_-25px_rgba(120,50,70,0.5)] ring-1 ring-[#F0D8DF]/80 animate-gradient-x sm:p-9"
+          style={{
+            backgroundImage: 'linear-gradient(135deg, #FFF9FB 0%, #FFE3EC 50%, #FBE0EA 100%)',
+            backgroundSize: '180% 180%',
+          }}
+        >
+          <motion.span
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage: 'linear-gradient(120deg, transparent 25%, rgba(255,255,255,0.7) 50%, transparent 75%)',
+              backgroundSize: '220% 100%',
+            }}
+            animate={{ backgroundPosition: ['200% 0', '-200% 0'] }}
+            transition={{ duration: 5, repeat: Infinity, ease: 'linear' }}
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 text-center">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#F0D8DF] bg-white/75 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#B35A72] shadow-sm backdrop-blur-sm">
+              <motion.span
+                animate={{ scale: [1, 1.2, 1], rotate: [0, -10, 10, 0] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+                aria-hidden="true"
+              >
+                ♥
+              </motion.span>
+              Here&apos;s to us
+            </span>
+            <h2 className="mt-3 bg-gradient-to-r from-[#A61731] via-[#C55273] to-[#E36A88] bg-clip-text font-serif text-3xl font-bold tracking-tight text-transparent drop-shadow-[0_6px_18px_rgba(200,30,76,0.18)] sm:text-5xl">
+              Many more years together
+            </h2>
+            <motion.div
+              className="mx-auto mt-5 h-px w-16 bg-gradient-to-r from-transparent via-[#E7B8C5] to-transparent"
+              animate={{ width: ['4rem', '7rem', '4rem'], opacity: [0.6, 1, 0.6] }}
+              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+            />
+            <p className="mt-5 text-base text-[#6E6365]">
+              Happy Anniversary, {heading === 'Your love story' ? 'my love' : heading}. Thank you for being you, and for being mine.
+            </p>
+            {coupleName && (
+              <div className="mt-7 flex items-center justify-center gap-3">
+                <span className="h-px w-8 bg-[#E7C9D0]" />
+                <p className="flex items-center gap-2 font-serif text-xl italic text-[#1E1E1E]">
+                  <motion.span
+                    className="text-[#E36A88]"
+                    animate={{ scale: [1, 1.2, 1], rotate: [0, -10, 10, 0] }}
+                    transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+                    aria-hidden="true"
+                  >
+                    ♥
+                  </motion.span>
+                  With all my love, {coupleName}
+                </p>
+                <span className="h-px w-8 bg-[#E7C9D0]" />
+              </div>
+            )}
+          </div>
+        </motion.div>
+
+        <motion.div variants={CHILD_VARIANTS} className="mt-6 flex items-center justify-center gap-2">
+          {[0, 1, 2].map((i) => (
+            <motion.span key={i} className="text-lg text-[#C81E4C]" animate={{ y: [0, -7, 0], scale: [1, 1.25, 1] }} transition={{ duration: 1.4, repeat: Infinity, delay: i * 0.18, ease: 'easeInOut' }}>
+              ♥
+            </motion.span>
+          ))}
+        </motion.div>
+        <motion.p variants={CHILD_VARIANTS} className="mt-4 text-[11px] uppercase tracking-[0.3em] text-[#B5A9AB]">Made with love, just for you</motion.p>
+      </div>
     </div>
   )
 }
@@ -1686,7 +1885,7 @@ function GiftReveal({ data }) {
   }
 
   return (
-    <div className="relative flex min-h-[100dvh] w-full flex-col overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] text-[#1E1E1E]">
+    <div className="relative flex min-h-[100dvh] w-full flex-col bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] text-[#1E1E1E]">
       <CelebrationHearts />
       <SceneDecor />
 
@@ -1756,21 +1955,36 @@ function GiftReveal({ data }) {
       )}
 
       {current.id !== 'intro' && (
-        <div className="relative z-10 mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-6 pb-10">
+        <div className="sticky bottom-0 z-20 mx-auto flex w-full max-w-2xl items-center justify-between gap-4 border-t border-white/60 bg-[#FAF7F5]/85 px-6 py-4 backdrop-blur-md sm:rounded-t-2xl sm:border sm:shadow-[0_-10px_30px_-20px_rgba(120,50,70,0.4)]">
           <button
             type="button"
             onClick={goPrev}
             disabled={index === 0}
             className="inline-flex items-center gap-2 rounded-xl border border-[#E8DFDC] bg-white/70 px-5 py-3 text-sm font-medium text-[#6E6365] backdrop-blur-sm transition-all hover:border-[#E7B8C5] hover:text-[#A61731] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <span aria-hidden="true">?</span> Back
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M19 12H5" />
+              <path d="m12 19-7-7 7-7" />
+            </svg>
+            Back
           </button>
           <button
             type="button"
             onClick={isLast ? replay : goNext}
             className="inline-flex items-center gap-2 rounded-xl bg-[#C81E4C] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#AE1840] active:scale-[0.99]"
           >
-            {nextLabel} <span aria-hidden="true">{isLast ? '?' : '?'}</span>
+            {nextLabel}
+            {isLast ? (
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20 11a8 8 0 1 0-2.3 6.3" />
+                <path d="M20 4v7h-7" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            )}
           </button>
         </div>
       )}
@@ -1924,12 +2138,12 @@ export default function AnniversaryGiftView() {
     return (
       <>
         {unlocked ? (
-          <div className="relative min-h-[100dvh] w-full overflow-hidden">
-            <AnimatePresence initial={false}>
+          <div className="relative w-full">
+            <AnimatePresence mode="wait" initial={false}>
               {giftOpened ? (
                 <motion.div
                   key="gift-reveal"
-                  className="absolute inset-0"
+                  className="relative w-full"
                   initial={{ opacity: 0, scale: 1.07 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
@@ -1939,7 +2153,7 @@ export default function AnniversaryGiftView() {
               ) : (
                 <motion.div
                   key="magic-hold-gate"
-                  className="absolute inset-0"
+                  className="relative w-full"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0, scale: 1.18 }}
