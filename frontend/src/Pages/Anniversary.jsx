@@ -330,6 +330,18 @@ export default function Anniversary() {
     } catch { /* ignore storage errors */ }
   }, [step, form, pinLength, pinHint, draftKey])
 
+  // On small screens the form and the sticky actions share one scrolling column.
+  // Bring the new step's fields back into view whenever the step changes.
+  const formTopRef = useRef(null)
+  const previousStepRef = useRef(step)
+  useEffect(() => {
+    if (previousStepRef.current === step) return
+    previousStepRef.current = step
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
+      formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [step])
+
   // Voice note state
   const [voiceUrl, setVoiceUrl] = useState('')
   const [isRecording, setIsRecording] = useState(false)
@@ -713,7 +725,7 @@ export default function Anniversary() {
 
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#FAF7F5] text-[#1E1E1E]">
-      <aside className="relative lg:col-span-5 bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#F9F3F2] px-8 py-10 sm:px-12 sm:py-12 flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r border-[#EDE3E4]">
+      <aside className="relative lg:col-span-5 bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#F9F3F2] px-8 py-6 sm:px-12 sm:py-8 flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r border-[#EDE3E4]">
         <div className="pointer-events-none absolute -left-10 top-24 h-40 w-40 rounded-full bg-white/30 blur-2xl" />
         <div className="pointer-events-none absolute right-6 bottom-24 h-32 w-32 rounded-full bg-[#F3C9D4]/40 blur-2xl" />
         <FloatingLove />
@@ -724,21 +736,21 @@ export default function Anniversary() {
             <span>Anniversary</span>
           </div>
 
-          <div className="mt-8 flex items-baseline gap-1.5">
+          <div className="mt-4 flex items-baseline gap-1.5">
             <span className="font-serif text-7xl sm:text-8xl font-bold tracking-tight text-[#A61731] leading-none">
               {String(step).padStart(2, '0')}
             </span>
             <span className="text-sm font-medium text-[#8C7B7E]">/ 07</span>
           </div>
 
-          <h1 className="mt-5 font-serif text-3xl sm:text-4xl font-bold text-[#1E1E1E] tracking-tight">
+          <h1 className="mt-3 font-serif text-3xl sm:text-4xl font-bold text-[#1E1E1E] tracking-tight">
             {meta.heading}
           </h1>
-          <p className="mt-2.5 text-sm sm:text-base text-[#6E6365]">{meta.sub}</p>
+          <p className="mt-1.5 text-sm sm:text-base text-[#6E6365]">{meta.sub}</p>
 
-          <div className="mt-8 rounded-2xl border border-white/70 bg-white/60 p-4 backdrop-blur-sm">
+          <div className="mt-4 rounded-2xl border border-white/70 bg-white/60 p-3 backdrop-blur-sm">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#B35A72]">Preview</p>
-            <p className="mt-2 font-serif text-2xl font-bold text-[#2B1D21]">{heading}</p>
+            <p className="mt-1.5 font-serif text-2xl font-bold text-[#2B1D21]">{heading}</p>
             <p className="mt-1 text-sm text-[#7A666B]">
               {form.years ? `${form.years} beautiful years together` : 'A milestone worth celebrating'}
               {form.date ? ` • ${form.date}` : ''}
@@ -746,7 +758,7 @@ export default function Anniversary() {
           </div>
         </div>
 
-        <nav aria-label="Progress" className="relative z-10 mt-12 pt-4">
+        <nav aria-label="Progress" className="relative z-10 mt-6 pt-2">
           <ul className="divide-y divide-[#E7D8DA]">
             {STEPS.map((s, idx) => {
               const n = idx + 1
@@ -754,7 +766,7 @@ export default function Anniversary() {
               const done = n < step
               return (
                 <li key={s.num}>
-                  <button type="button" onClick={() => goStep(n)} className="flex w-full items-center gap-4 py-3 text-left text-xs sm:text-sm">
+                  <button type="button" onClick={() => goStep(n)} className="flex w-full items-center gap-4 py-2 text-left text-xs sm:text-sm">
                     <span className={`font-semibold tracking-wider ${active ? 'text-[#A61731]' : done ? 'text-[#C07A8A]' : 'text-[#B5A9AB]'}`}>{s.num}</span>
                     <span className={`${active ? 'font-semibold text-[#1E1E1E]' : done ? 'font-medium text-[#7A5C64]' : 'font-normal text-[#A89D9F]'}`}>{s.label}</span>
                     {done && <span className="ml-auto text-xs text-[#C07A8A]">✓</span>}
@@ -766,14 +778,14 @@ export default function Anniversary() {
         </nav>
       </aside>
 
-      <main className="lg:col-span-7 flex flex-col justify-between px-8 py-10 sm:px-16 sm:py-12">
-        <div className="max-w-2xl w-full pt-2">
+      <main className="lg:col-span-7 flex flex-col justify-between px-8 pb-6 pt-6 sm:px-16 sm:pt-8 lg:pb-8">
+        <div ref={formTopRef} className="max-w-2xl w-full scroll-mt-20 pt-2 lg:scroll-mt-4">
           {step > 1 && (
             <button
               type="button"
               onClick={back}
               disabled={isSaving}
-              className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#EBCFD7] bg-white px-4 py-2 text-sm font-medium text-[#7A4355] transition hover:bg-[#FFF7F9] disabled:cursor-not-allowed disabled:opacity-40"
+              className="mb-3 hidden items-center gap-2 rounded-full border border-[#EBCFD7] bg-white px-4 py-2 text-sm font-medium text-[#7A4355] transition hover:bg-[#FFF7F9] disabled:cursor-not-allowed disabled:opacity-40 lg:inline-flex"
             >
               <span aria-hidden="true">←</span> Back
             </button>
@@ -781,7 +793,7 @@ export default function Anniversary() {
           <AnimatePresence mode="wait">
             {step === 1 && (
               <motion.div key="step-1" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }}>
-                <p className="text-sm font-medium text-[#6E6365] mb-5">Tell us about your anniversary</p>
+                <p className="text-sm font-medium text-[#6E6365] mb-3">Tell us about your anniversary</p>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Your name"><input className={inputCls} value={form.couple} onChange={onChange('couple')} placeholder="e.g. Aanya" /></Field>
                   <Field label="Partner's name"><input className={inputCls} value={form.partner} onChange={onChange('partner')} placeholder="e.g. Rohan" /></Field>
@@ -1185,8 +1197,8 @@ export default function Anniversary() {
           </AnimatePresence>
         </div>
 
-        <div className="mt-12 flex max-w-2xl items-center justify-between gap-4 border-t border-[#EAE2DE] pt-8">
-          <button type="button" onClick={back} disabled={step === 1 || isSaving} className="text-sm font-medium text-[#6E6365] transition-colors hover:text-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40">← Back</button>
+        <div className="sticky bottom-0 z-20 -mx-8 mt-8 flex items-center justify-between gap-4 border-t border-[#EAE2DE] bg-[#FAF7F5]/95 px-8 py-4 backdrop-blur-md sm:-mx-16 sm:px-16 lg:static lg:mx-0 lg:max-w-2xl lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-6 lg:backdrop-blur-none">
+          <button type="button" onClick={back} disabled={step === 1 || isSaving} className="inline-flex items-center gap-2 rounded-xl border border-[#E8DFDC] bg-white/70 px-4 py-3 text-sm font-medium text-[#6E6365] transition-all hover:border-[#E7B8C5] hover:text-[#A61731] disabled:cursor-not-allowed disabled:opacity-40 lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:hover:border-0 lg:hover:bg-transparent lg:hover:text-[#1E1E1E]">← Back</button>
           <div className="flex flex-col items-end gap-2">
             {saveError && <p className="text-sm font-medium text-[#C81E4C]" role="alert">{saveError}</p>}
             <button
