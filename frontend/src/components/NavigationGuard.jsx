@@ -1,14 +1,41 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { NavigationGuardContext } from './navigationGuardContext'
 
 const DEFAULT_MESSAGE =
   'You have started filling in this page. Leaving now will take you to another page.'
 
 export function NavigationGuardProvider({ children }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const locationRef = useRef(location)
   const activeRef = useRef(false)
   const pendingRef = useRef(null)
   const [show, setShow] = useState(false)
   const [message, setMessage] = useState(DEFAULT_MESSAGE)
+
+  useEffect(() => {
+    locationRef.current = location
+  }, [location])
+
+  // Browser back/forward (or a swipe-back gesture) uses popstate instead of a
+  // click, so intercept it too and ask before leaving a page being filled in.
+  useEffect(() => {
+    const onPopState = () => {
+      if (!activeRef.current) return
+      const current = locationRef.current
+      const currentUrl = `${current.pathname}${current.search}${current.hash}`
+      const targetUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`
+      if (targetUrl === currentUrl) return
+
+      // Bring the router straight back to the current page before showing the dialog.
+      navigate(currentUrl, { replace: true })
+      pendingRef.current = () => navigate(targetUrl)
+      setShow(true)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [navigate])
 
   // Pages with unsaved work register themselves here.
   const register = useCallback((active, nextMessage) => {
