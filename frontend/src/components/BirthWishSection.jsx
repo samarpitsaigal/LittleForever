@@ -162,25 +162,25 @@ export default function BirthdayWishSection() {
 
                 <div className="mt-4 flex flex-col items-start gap-2.5">
                   <a
-                    href="https://wa.me/918434844427"
+                    href="https://wa.me/917217799424"
                     target="_blank"
                     rel="noreferrer"
                     className="text-xs sm:text-sm font-semibold text-[#C81E4C] hover:underline"
                   >
-                    WhatsApp +91 84348 44427
+                    WhatsApp +91 72177 99424
                   </a>
                   <a
-                    href="mailto:support@ourmoments.live"
+                    href="mailto:support@littleforever.live"
                     className="text-xs sm:text-sm font-medium text-[#2A2627] hover:text-[#C81E4C] transition-colors"
                   >
-                    support@ourmoments.live
+                    support@littleforever.live
                   </a>
                 </div>
               </div>
 
               {/* Right Tilted WhatsApp Badge Icon */}
               <a
-                href="https://wa.me/918434844427"
+                href="https://wa.me/917217799424"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Contact on WhatsApp"

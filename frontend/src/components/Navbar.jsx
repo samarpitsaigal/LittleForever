@@ -1,6 +1,7 @@
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { CiGift } from "react-icons/ci"
 import { useBirthdayLaunch } from "./birthdayLaunchContext"
+import { useNavigationGuard } from "./navigationGuardContext"
 
 const links = ["Gifts", "How it works", "Help"]
 
@@ -15,12 +16,21 @@ const categories = [
 
 const Navbar = () => {
   const { launchBirthday, launchAnniversary } = useBirthdayLaunch()
+  const navigate = useNavigate()
+  const guard = useNavigationGuard()
+
+  // Ask for confirmation first if the current page has unsaved work.
+  const guarded = (action) => (event) => {
+    if (event) event.preventDefault()
+    if (guard) guard.request(action)
+    else action()
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-dotted border-pink-200 bg-white/90 backdrop-blur">
       <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
         <div className="flex items-center justify-between gap-6 py-4">
-          <Link to="/" className="flex items-center gap-2">
+          <Link to="/" onClick={guarded(() => navigate('/'))} className="flex items-center gap-2">
             <img
               src="heart.webp"
               width={34}
@@ -39,6 +49,7 @@ const Navbar = () => {
                 <Link
                   key={link}
                   to="/"
+                  onClick={guarded(() => navigate('/'))}
                   className="text-sm font-medium text-gray-600 transition-colors hover:text-pink-600"
                 >
                   {link}
@@ -46,7 +57,11 @@ const Navbar = () => {
               ))}
             </nav>
 
-            <button className="rounded-lg bg-pink-600 px-4 py-2.5 text-sm font-semibold tracking-wide text-white shadow-sm transition-all hover:bg-pink-700 active:scale-95">
+            <button
+              type="button"
+              onClick={guarded(launchBirthday)}
+              className="rounded-lg bg-pink-600 px-4 py-2.5 text-sm font-semibold tracking-wide text-white shadow-sm transition-all hover:bg-pink-700 active:scale-95"
+            >
               Make a gift
             </button>
           </div>
@@ -58,16 +73,10 @@ const Navbar = () => {
               category === 'Birthday' ? '/birthday' : category === 'Anniversary' ? '/anniversary' : '/'
             const onClick =
               category === 'Birthday'
-                ? (event) => {
-                    event.preventDefault()
-                    launchBirthday()
-                  }
+                ? guarded(launchBirthday)
                 : category === 'Anniversary'
-                  ? (event) => {
-                      event.preventDefault()
-                      launchAnniversary()
-                    }
-                  : undefined
+                  ? guarded(launchAnniversary)
+                  : guarded(() => navigate(to))
 
             return (
               <Link

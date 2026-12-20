@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { createAnniversaryGift, uploadAnniversaryPhotos, uploadAnniversaryVoice } from '../api/anniversary'
 import { playChime, playClick, playPop, playTick } from '../utils/sfx'
+import { useNavigationGuard } from '../components/navigationGuardContext'
 
 const SPARKS = Array.from({ length: 14 }).map((_, i) => ({
   id: i,
@@ -355,6 +356,38 @@ export default function Anniversary() {
   const audioRef = useRef(null)
   const voiceBlobRef = useRef(null)
   const voiceMimeRef = useRef('')
+
+  // Warn before leaving while the visitor is still filling in a gift.
+  const navigationGuard = useNavigationGuard()
+  const hasUnsavedChanges = useMemo(() => {
+    return Boolean(
+      form.couple.trim() ||
+        form.partner.trim() ||
+        form.date ||
+        form.years ||
+        form.title ||
+        form.nickname ||
+        form.milestones.some((m) => m.date || m.title || m.note) ||
+        form.promises.some((p) => p.trim()) ||
+        form.note ||
+        form.reasons.some((r) => r.trim()) ||
+        memories.length ||
+        beforeSrc ||
+        afterSrc ||
+        voiceUrl ||
+        pin ||
+        pinHint
+    )
+  }, [form, memories.length, beforeSrc, afterSrc, voiceUrl, pin, pinHint])
+
+  useEffect(() => {
+    if (!navigationGuard) return undefined
+    navigationGuard.register(
+      hasUnsavedChanges,
+      'You have started filling in an anniversary gift. Leaving now will take you to another page.'
+    )
+    return () => navigationGuard.register(false, '')
+  }, [navigationGuard, hasUnsavedChanges])
 
   const stopStream = () => {
     if (streamRef.current) {

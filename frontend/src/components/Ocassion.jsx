@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useBirthdayLaunch } from './birthdayLaunchContext'
+import { useNavigationGuard } from './navigationGuardContext'
 
 const previewImages = [
   'birthdayy.jpeg',
@@ -85,8 +86,16 @@ const occasions = [
 
 const Ocassion = () => {
   const { launchBirthday, launchAnniversary } = useBirthdayLaunch()
+  const navigate = useNavigate()
+  const guard = useNavigationGuard()
   const [index, setIndex] = useState(0)
   const [activeStep, setActiveStep] = useState(0)
+
+  const guarded = (action) => (event) => {
+    if (event) event.preventDefault()
+    if (guard) guard.request(action)
+    else action()
+  }
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -124,16 +133,10 @@ const Ocassion = () => {
               to={item.name === 'Birthday' ? '/birthday' : item.name === 'Anniversary' ? '/anniversary' : '/'}
               onClick={
                 item.name === 'Birthday'
-                  ? (event) => {
-                      event.preventDefault()
-                      launchBirthday()
-                    }
+                  ? guarded(launchBirthday)
                   : item.name === 'Anniversary'
-                    ? (event) => {
-                        event.preventDefault()
-                        launchAnniversary()
-                      }
-                    : undefined
+                    ? guarded(launchAnniversary)
+                    : guarded(() => navigate('/'))
               }
               className={`group block cursor-pointer rounded-2xl bg-[#faf9f5] p-3 shadow-sm transition-all duration-300 ease-out transform-gpu hover:scale-[1.03] hover:shadow-2xl ${item.tilt}`}
             >

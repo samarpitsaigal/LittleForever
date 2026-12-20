@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { assetUrl, createGift, unlockGift, uploadPhotos } from '../api/birthday';
 import BirthdayTransition from '../components/BirthdayTransition';
+import { useNavigationGuard } from '../components/navigationGuardContext';
 import { playChime, playClick, playPop, playTick } from '../utils/sfx';
 
 const STEPS = [
@@ -2240,6 +2241,32 @@ export default function Birthday() {
       localStorage.setItem(draftKey, JSON.stringify(draft));
     } catch { /* ignore storage errors */ }
   }, [currentStep, formData, selectedCake, pinLength, pinHint, draftKey]);
+
+  // Warn before leaving while the visitor is still filling in a gift.
+  const navigationGuard = useNavigationGuard();
+  const hasUnsavedChanges = useMemo(() => {
+    if (giftLocked) return false;
+    return Boolean(
+      formData.theirName.trim() ||
+        formData.yourName.trim() ||
+        formData.turningAge.trim() ||
+        formData.balloonMessages.some((m) => m.trim()) ||
+        formData.letter.trim() ||
+        selectedCake ||
+        photos.length ||
+        pin ||
+        pinHint
+    );
+  }, [formData, selectedCake, photos.length, pin, pinHint, giftLocked]);
+
+  useEffect(() => {
+    if (!navigationGuard) return undefined;
+    navigationGuard.register(
+      hasUnsavedChanges,
+      'You have started filling in a birthday gift. Leaving now will take you to another page.'
+    );
+    return () => navigationGuard.register(false, '');
+  }, [navigationGuard, hasUnsavedChanges]);
 
   // On small screens the form and the sticky actions share one scrolling column.
   // Bring the new step's fields back into view whenever the step changes.

@@ -11,7 +11,7 @@ const FAQ_ITEMS = [
     id: 'no-link',
     question: "Money left my account but I didn't get a link",
     answer:
-      'Please share your payment screenshot or transaction ID with us on WhatsApp at +91 84348 44427, and we will send your link right away.',
+      'Please share your payment screenshot or transaction ID with us on WhatsApp at +91 72177 99424, and we will send your link right away.',
   },
   {
     id: 'how-long',
@@ -104,12 +104,12 @@ export default function FaqChatSection() {
                 <p className="text-xs text-[#6E6769]">
                   also on{' '}
                   <a
-                    href="https://wa.me/918434844427"
+                    href="https://wa.me/917217799424"
                     target="_blank"
                     rel="noreferrer"
                     className="underline decoration-[#6E6769] hover:text-[#C81E4C]"
                   >
-                    WhatsApp: +91 84348 44427
+                    WhatsApp: +91 72177 99424
                   </a>
                 </p>
               </div>

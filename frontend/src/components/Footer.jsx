@@ -1,7 +1,8 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { FaHeart, FaWhatsapp, FaInstagram } from 'react-icons/fa'
 import { MdEmail } from 'react-icons/md'
 import { useBirthdayLaunch } from './birthdayLaunchContext'
+import { useNavigationGuard } from './navigationGuardContext'
 
 const giftLinks = [
   'Birthday',
@@ -16,6 +17,14 @@ const policyLinks = ['Privacy', 'Terms', 'Refunds', 'Cookies']
 
 const Footer = () => {
   const { launchBirthday, launchAnniversary } = useBirthdayLaunch()
+  const navigate = useNavigate()
+  const guard = useNavigationGuard()
+
+  const guarded = (action) => (event) => {
+    if (event) event.preventDefault()
+    if (guard) guard.request(action)
+    else action()
+  }
 
   return (
     <footer className="mt-16 bg-[#211d29] text-white">
@@ -42,16 +51,10 @@ const Footer = () => {
                 to={gift === 'Birthday' ? '/birthday' : gift === 'Anniversary' ? '/anniversary' : '/'}
                 onClick={
                   gift === 'Birthday'
-                    ? (event) => {
-                        event.preventDefault()
-                        launchBirthday()
-                      }
+                    ? guarded(launchBirthday)
                     : gift === 'Anniversary'
-                      ? (event) => {
-                          event.preventDefault()
-                          launchAnniversary()
-                        }
-                      : undefined
+                      ? guarded(launchAnniversary)
+                      : guarded(() => navigate('/'))
                 }
                 className="transition-colors hover:text-pink-400"
               >
@@ -62,17 +65,17 @@ const Footer = () => {
 
           <div className="flex items-center gap-3">
             <a
-              href="https://wa.me/918434844427"
+              href="https://wa.me/917217799424"
               aria-label="WhatsApp"
-              title="WhatsApp +91 84348 44427"
+              title="WhatsApp +91 72177 99424"
               className="rounded-full bg-white/5 p-2.5 text-lg text-gray-300 transition-colors hover:bg-pink-600 hover:text-white"
             >
               <FaWhatsapp />
             </a>
             <a
-              href="mailto:support@ourmoments.live"
+              href="mailto:support@littleforever.live"
               aria-label="Email"
-              title="support@ourmoments.live"
+              title="support@littleforever.live"
               className="rounded-full bg-white/5 p-2.5 text-lg text-gray-300 transition-colors hover:bg-pink-600 hover:text-white"
             >
               <MdEmail />

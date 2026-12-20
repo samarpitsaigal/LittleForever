@@ -7,6 +7,7 @@ import Anniversary from './Pages/Anniversary'
 import GiftView from './Pages/GiftView'
 import AnniversaryGiftView from './Pages/AnniversaryGiftView'
 import { BirthdayLaunchProvider } from './components/BirthdayLaunchProvider'
+import { NavigationGuardProvider } from './components/NavigationGuard'
 
 function App() {
   const location = useLocation()
@@ -18,23 +19,25 @@ function App() {
   const isWidePage = isGiftView || location.pathname === '/anniversary'
 
   return (
-    <BirthdayLaunchProvider>
-      <div className="min-h-screen bg-pink-50">
-        {!isGiftView && <Navbar />}
-        <main className={isWidePage ? '' : 'mx-auto w-full max-w-7xl px-5 sm:px-8'}>
-          <Routes>
-            <Route path='/' element={<Home />} />
-            <Route path='/birthday' element={<Birthday/>} />
-            <Route path='/anniversary' element={<Anniversary/>} />
-            <Route path='/gift' element={<GiftView />} />
-            <Route path='/gift/:slug' element={<GiftView />} />
-            <Route path='/anniversary/gift' element={<AnniversaryGiftView />} />
-            <Route path='/anniversary/gift/:slug' element={<AnniversaryGiftView />} />
-          </Routes>
-        </main>
-        {!isGiftView && <Footer/>}
-      </div>
-    </BirthdayLaunchProvider>
+    <NavigationGuardProvider>
+      <BirthdayLaunchProvider>
+        <div className="min-h-screen bg-pink-50">
+          {!isGiftView && <Navbar />}
+          <main className={isWidePage ? '' : 'mx-auto w-full max-w-7xl px-5 sm:px-8'}>
+            <Routes>
+              <Route path='/' element={<Home />} />
+              <Route path='/birthday' element={<Birthday/>} />
+              <Route path='/anniversary' element={<Anniversary/>} />
+              <Route path='/gift' element={<GiftView />} />
+              <Route path='/gift/:slug' element={<GiftView />} />
+              <Route path='/anniversary/gift' element={<AnniversaryGiftView />} />
+              <Route path='/anniversary/gift/:slug' element={<AnniversaryGiftView />} />
+            </Routes>
+          </main>
+          {!isGiftView && <Footer/>}
+        </div>
+      </BirthdayLaunchProvider>
+    </NavigationGuardProvider>
   )
 }
 
