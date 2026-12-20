@@ -1632,16 +1632,26 @@ function AnniversaryVideoScene({ heading, onNext }) {
         >
           Your browser does not support video playback.
         </video>
-        <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/60 via-black/20 to-transparent px-4 pb-12 pt-5 text-center">
+        <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/60 via-black/20 to-transparent px-4 pb-14 pt-4 text-center">
           <motion.p
             initial={{ opacity: 0, y: -14, filter: 'blur(6px)' }}
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             transition={{ delay: 0.35, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             className="font-serif text-lg font-semibold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] sm:text-xl md:text-2xl"
           >
-            Happy Anniversary{heading !== 'Your love story' ? ` ${heading}` : ''}
+            <span className="block">Happy Anniversary</span>
+            {heading !== 'Your love story' && (
+              <motion.span
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.8, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-1 block font-serif text-base font-bold italic tracking-wide text-[#FFE3BC] sm:mt-1.5 sm:text-lg md:text-xl"
+              >
+                {heading}
+              </motion.span>
+            )}
           </motion.p>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9, duration: 0.6 }} className="mt-1 text-[9px] uppercase tracking-[0.18em] text-white/85 sm:text-[10px]">
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1, duration: 0.6 }} className="mt-1.5 text-[9px] uppercase tracking-[0.18em] text-white/85 sm:text-[10px]">
             ✦ Here&apos;s to many more ✦
           </motion.p>
         </div>

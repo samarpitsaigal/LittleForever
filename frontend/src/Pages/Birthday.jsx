@@ -1119,7 +1119,7 @@ function GiftIntroScene({ onNext, theirName }) {
       >
         <video
           ref={videoRef}
-          className="block h-[50vh] max-h-[620px] w-auto max-w-full object-contain sm:h-[58vh] md:h-[62vh]"
+          className="block h-[62vh] max-h-[760px] w-auto max-w-full object-contain sm:h-[70vh] md:h-[74vh]"
           src="/video/gift.mp4"
           playsInline
           controls
@@ -1131,20 +1131,30 @@ function GiftIntroScene({ onNext, theirName }) {
           Your browser does not support video playback.
         </video>
 
-        <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/55 via-black/20 to-transparent px-4 pb-12 pt-5 text-center">
+        <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/55 via-black/20 to-transparent px-4 pb-10 pt-4 text-center">
           <motion.p
             initial={{ opacity: 0, y: -14, filter: 'blur(6px)' }}
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             transition={{ delay: 0.35, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            className="font-serif text-2xl font-bold leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] sm:text-3xl"
+            className="font-serif text-xl font-semibold leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] sm:text-2xl"
           >
-            Happy Birthday{theirName ? `, ${theirName}` : ''}!
+            <span className="block">Happy Birthday</span>
+            {theirName && (
+              <motion.span
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.75, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-1 block bg-gradient-to-r from-[#FFD1A9] via-[#FFF1C9] to-[#FFB6C9] bg-clip-text font-serif text-lg font-bold italic tracking-wide text-transparent drop-shadow-[0_2px_10px_rgba(255,170,190,0.5)] sm:text-xl"
+              >
+                {theirName}
+              </motion.span>
+            )}
           </motion.p>
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.9, duration: 0.6 }}
-            className="mt-1 text-[11px] uppercase tracking-[0.25em] text-white/85"
+            transition={{ delay: 1.05, duration: 0.6 }}
+            className="mt-1.5 text-[10px] uppercase tracking-[0.25em] text-white/85 sm:text-[11px]"
           >
             ✦ Make a wish ✦
           </motion.p>
@@ -1185,7 +1195,7 @@ function VideoScene({ onNext, theirName }) {
       >
         <video
           ref={videoRef}
-          className="block h-[50vh] max-h-[640px] w-auto max-w-full object-contain sm:h-[58vh] md:h-[62vh]"
+          className="block h-[62vh] max-h-[780px] w-auto max-w-full object-contain sm:h-[70vh] md:h-[74vh]"
           src="/video/happy.mp4"
           playsInline
           controls
@@ -2231,6 +2241,18 @@ export default function Birthday() {
     } catch { /* ignore storage errors */ }
   }, [currentStep, formData, selectedCake, pinLength, pinHint, draftKey]);
 
+  // On small screens the form and the sticky actions share one scrolling column.
+  // Bring the new step's fields back into view whenever the step changes.
+  const formTopRef = useRef(null);
+  const previousStepRef = useRef(currentStep);
+  useEffect(() => {
+    if (previousStepRef.current === currentStep) return;
+    previousStepRef.current = currentStep;
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
+      formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [currentStep]);
+
   const isStep1Valid =
     formData.theirName.trim().length > 0 && formData.yourName.trim().length > 0;
   const isStep2Valid = selectedCake !== '';
@@ -2390,9 +2412,11 @@ export default function Birthday() {
       return;
     }
     setCurrentStep((prev) => Math.min(prev + 1, 6));
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+  };
+
+  const goBack = () => {
+    playClick();
+    setCurrentStep((prev) => Math.max(prev - 1, 1));
   };
 
   const meta = STEP_META[currentStep] || STEP_META[1];
@@ -2572,8 +2596,8 @@ export default function Birthday() {
       </aside>
 
       {/* Right Main Form Area */}
-      <main className="lg:col-span-7 flex flex-col justify-between px-8 py-10 sm:px-16 sm:py-12">
-        <form id="star-form" onSubmit={handleNext} className="max-w-2xl w-full pt-2">
+      <main className="lg:col-span-7 flex flex-col justify-between px-8 pb-6 pt-6 sm:px-16 sm:pt-8 lg:py-12">
+        <form id="star-form" ref={formTopRef} onSubmit={handleNext} className="max-w-2xl w-full scroll-mt-20 pt-2 lg:scroll-mt-4">
           {currentStep === 1 && (
             <div className="max-w-lg space-y-6">
               {/* Field 1: Their name */}
@@ -2924,36 +2948,46 @@ export default function Birthday() {
           )}
         </form>
 
-        {/* Bottom-Right Action Button */}
-        <div className="mt-12 flex flex-col items-end gap-3">
-          {currentStep === 6 && createError && (
-            <p className="text-sm font-medium text-[#C81E4C]" role="alert">
-              {createError}
-            </p>
-          )}
+        {/* Bottom actions: pinned on small screens so the form can scroll freely */}
+        <div className="sticky bottom-0 z-20 -mx-8 mt-8 flex items-center justify-between gap-3 border-t border-[#EAE2DE] bg-[#FAF7F5]/95 px-8 py-4 backdrop-blur-md sm:-mx-16 sm:px-16 lg:static lg:mx-0 lg:mt-12 lg:max-w-2xl lg:flex-col lg:items-end lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
           <button
-            type="submit"
-            form="star-form"
-            disabled={!canContinue || isCreating}
-            className={`inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-medium transition-all ${
-              canContinue && !isCreating
-                ? 'bg-[#C81E4C] text-white shadow-sm hover:bg-[#AE1840] cursor-pointer active:scale-[0.99]'
-                : 'bg-[#E5E0DD] text-[#9E9795] cursor-not-allowed'
-            }`}
+            type="button"
+            onClick={goBack}
+            disabled={currentStep === 1 || isCreating}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#E8DFDC] bg-white/70 px-5 py-3 text-sm font-medium text-[#6E6365] transition-all hover:border-[#E7B8C5] hover:text-[#A61731] disabled:cursor-not-allowed disabled:opacity-40 lg:hidden"
           >
-            <span>
-              {isCreating
-                ? 'Locking…'
-                : currentStep === 1
-                  ? "Let's begin"
-                  : currentStep === 6
-                    ? 'Lock the gift'
-                    : 'Continue'}
-            </span>
-            {!isCreating && (
-              <span aria-hidden="true">{currentStep === 6 ? '🔒' : '→'}</span>
-            )}
+            ← Back
           </button>
+          <div className="flex flex-col items-end gap-2">
+            {currentStep === 6 && createError && (
+              <p className="text-sm font-medium text-[#C81E4C]" role="alert">
+                {createError}
+              </p>
+            )}
+            <button
+              type="submit"
+              form="star-form"
+              disabled={!canContinue || isCreating}
+              className={`inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-medium transition-all ${
+                canContinue && !isCreating
+                  ? 'bg-[#C81E4C] text-white shadow-sm hover:bg-[#AE1840] cursor-pointer active:scale-[0.99]'
+                  : 'bg-[#E5E0DD] text-[#9E9795] cursor-not-allowed'
+              }`}
+            >
+              <span>
+                {isCreating
+                  ? 'Locking…'
+                  : currentStep === 1
+                    ? "Let's begin"
+                    : currentStep === 6
+                      ? 'Lock the gift'
+                      : 'Continue'}
+              </span>
+              {!isCreating && (
+                <span aria-hidden="true">{currentStep === 6 ? '🔒' : '→'}</span>
+              )}
+            </button>
+          </div>
         </div>
       </main>
 
