@@ -2641,7 +2641,7 @@ export default function Birthday() {
                   type="text"
                   value={formData.theirName}
                   onChange={handleChange}
-                  placeholder="e.g. Ananya"
+                  placeholder="e.g. Ishita"
                   className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
                 />
               </div>
@@ -2660,7 +2660,7 @@ export default function Birthday() {
                   type="text"
                   value={formData.yourName}
                   onChange={handleChange}
-                  placeholder="e.g. Rahul"
+                  placeholder="e.g. Samarpit"
                   className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
                 />
               </div>

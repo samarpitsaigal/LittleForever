@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { lockBodyScroll } from '../utils/scrollLock';
 
 const HEART_PATH =
   'M85.36 20.44a22 22 0 0 0-31.12 0L50 24.68l-4.24-4.24a22 22 0 0 0-31.12 31.12l4.24 4.24L50 86.92l31.12-31.12 4.24-4.24a22 22 0 0 0 0-31.12z';
@@ -27,8 +28,7 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
   const [phase, setPhase] = useState('enter');
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlock = lockBodyScroll();
 
     const navigateTimer = window.setTimeout(() => {
       onNavigate();
@@ -41,7 +41,7 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
     return () => {
       window.clearTimeout(navigateTimer);
       window.clearTimeout(completeTimer);
-      document.body.style.overflow = previousOverflow;
+      unlock();
     };
   }, [onNavigate, onComplete]);
 

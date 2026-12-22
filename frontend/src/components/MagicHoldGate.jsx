@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useTransform } from 'framer-motion'
 import { playChime, playPop } from '../utils/sfx'
+import { lockBodyScroll } from '../utils/scrollLock'
 
 const HOLD_SECONDS = 1.5
 const RADIUS = 78
@@ -27,6 +28,12 @@ export default function MagicHoldGate({ onComplete, coupleName = '', partnerName
   const burstingRef = useRef(false)
   const handoffTimerRef = useRef(0)
   const waveTimerRef = useRef(0)
+
+  useEffect(() => {
+    const unlock = lockBodyScroll()
+    window.scrollTo(0, 0)
+    return unlock
+  }, [])
 
   useMotionValueEvent(motionProgress, 'change', (value) => {
     const next = Math.round(value)
@@ -332,8 +339,8 @@ export default function MagicHoldGate({ onComplete, coupleName = '', partnerName
 
   return (
     <div
-      className="relative flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden select-none"
-      style={{ background: 'radial-gradient(circle at 50% 48%, #a61c4e 0%, #6d1033 42%, #2a0614 100%)', touchAction: 'none', WebkitTouchCallout: 'none' }}
+      className="fixed inset-0 z-[100] flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden select-none"
+      style={{ background: 'radial-gradient(circle at 50% 48%, #a61c4e 0%, #6d1033 42%, #2a0614 100%)', touchAction: 'none', overscrollBehavior: 'none', WebkitTouchCallout: 'none' }}
     >
       <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center" aria-hidden="true">
         {[1, 2, 3].map((ring) => (

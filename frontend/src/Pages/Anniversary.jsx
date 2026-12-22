@@ -828,8 +828,8 @@ export default function Anniversary() {
               <motion.div key="step-1" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }}>
                 <p className="text-sm font-medium text-[#6E6365] mb-3">Tell us about your anniversary</p>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Your name"><input className={inputCls} value={form.couple} onChange={onChange('couple')} placeholder="e.g. Aanya" /></Field>
-                  <Field label="Partner's name"><input className={inputCls} value={form.partner} onChange={onChange('partner')} placeholder="e.g. Rohan" /></Field>
+                  <Field label="Your name"><input className={inputCls} value={form.couple} onChange={onChange('couple')} placeholder="e.g. Samarpit" /></Field>
+                  <Field label="Partner's name"><input className={inputCls} value={form.partner} onChange={onChange('partner')} placeholder="e.g. Ishita" /></Field>
                   <Field label="Anniversary date"><input type="date" className={inputCls} value={form.date} onChange={onChange('date')} /></Field>
                   <Field label="Years together" hint="optional"><input className={inputCls} value={form.years} onChange={onChange('years')} placeholder="e.g. 3" inputMode="numeric" /></Field>
                   <div className="sm:col-span-2"><Field label="Title / headline" hint="optional"><input className={inputCls} value={form.title} onChange={onChange('title')} placeholder="e.g. Three years of us" /></Field></div>

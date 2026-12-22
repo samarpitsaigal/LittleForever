@@ -199,7 +199,7 @@ function SideGarland({ side }) {
 
 function IntroStep({ data }) {
   return (
-    <section className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden px-5 py-16 sm:px-8" style={{ background: 'linear-gradient(145deg, #FFF5F7 0%, #FFE3EC 36%, #FDE9DC 72%, #FFF7F0 100%)' }}>
+    <section className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden px-5 pb-28 pt-10 sm:px-8" style={{ background: 'linear-gradient(145deg, #FFF5F7 0%, #FFE3EC 36%, #FDE9DC 72%, #FFF7F0 100%)' }}>
       {/* Subtle decorative pattern */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-45" style={{ backgroundImage: 'radial-gradient(rgba(200,30,76,0.13) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
 
@@ -329,7 +329,7 @@ function IntroStep({ data }) {
 
 function WhatHappenedStep({ data }) {
   return (
-    <section className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden px-5 py-16 sm:px-8" style={{ background: 'linear-gradient(155deg, #FFF6F3 0%, #FFE7EC 45%, #FBE0E6 78%, #FFF5E8 100%)' }}>
+    <section className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden px-5 pb-28 pt-10 sm:px-8" style={{ background: 'linear-gradient(155deg, #FFF6F3 0%, #FFE7EC 45%, #FBE0E6 78%, #FFF5E8 100%)' }}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(rgba(200,30,76,0.12) 1px, transparent 1px)', backgroundSize: '26px 26px' }} />
       <motion.div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-20 h-96 w-96 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(232,106,138,0.4) 0%, rgba(232,106,138,0) 70%)' }} animate={{ x: [0, 38, -15, 0], y: [0, 24, -10, 0], scale: [1, 1.12, 1] }} transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }} />
       <motion.div aria-hidden="true" className="pointer-events-none absolute -right-24 bottom-0 h-[26rem] w-[26rem] rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(246,193,143,0.45) 0%, rgba(246,193,143,0) 70%)' }} animate={{ x: [0, -34, 15, 0], y: [0, -24, 10, 0], scale: [1, 1.12, 1] }} transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }} />
@@ -431,7 +431,7 @@ function LetterStep({ data }) {
   }
 
   return (
-    <section className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden px-5 py-16 sm:px-8" style={{ background: 'linear-gradient(155deg, #FFF8F4 0%, #FFE9EE 40%, #FBE0E6 75%, #FFF3E6 100%)' }}>
+    <section className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden px-5 pb-28 pt-10 sm:px-8" style={{ background: 'linear-gradient(155deg, #FFF8F4 0%, #FFE9EE 40%, #FBE0E6 75%, #FFF3E6 100%)' }}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-45" style={{ backgroundImage: 'radial-gradient(rgba(200,30,76,0.12) 1px, transparent 1px)', backgroundSize: '26px 26px' }} />
       <motion.div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-20 h-96 w-96 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(232,106,138,0.42) 0%, rgba(232,106,138,0) 70%)' }} animate={{ x: [0, 40, -15, 0], y: [0, 25, -10, 0], scale: [1, 1.14, 1] }} transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }} />
       <motion.div aria-hidden="true" className="pointer-events-none absolute -right-24 bottom-0 h-[28rem] w-[28rem] rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(246,193,143,0.48) 0%, rgba(246,193,143,0) 70%)' }} animate={{ x: [0, -35, 15, 0], y: [0, -25, 10, 0], scale: [1, 1.12, 1] }} transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }} />
@@ -513,7 +513,7 @@ function LetterStep({ data }) {
   )
 }
 
-function ApologyReveal({ data }) {
+function ApologyReveal({ data, autoStart = true }) {
   const photos = (data.photos || []).map((p) => ({ ...p, src: assetUrl(p.url) })).filter((p) => p.src)
   const [activePhoto, setActivePhoto] = useState(null)
 
@@ -548,12 +548,12 @@ function ApologyReveal({ data }) {
 
   useEffect(() => { window.scrollTo(0, 0) }, [index])
 
-  // Hero auto-slides to the styled second step once the pieces have joined.
+  // Hero auto-slides to the styled second step only after the unlock overlay is gone.
   useEffect(() => {
-    if (current.id !== 'hero') return undefined
-    const timer = window.setTimeout(() => setIndex(1), 3600)
+    if (!autoStart || current.id !== 'hero') return undefined
+    const timer = window.setTimeout(() => setIndex(1), 4500)
     return () => window.clearTimeout(timer)
-  }, [current.id])
+  }, [autoStart, current.id])
 
   // Keep the hero image fixed to the viewport (no scrolling on step 1).
   useEffect(() => {
@@ -643,7 +643,7 @@ function ApologyReveal({ data }) {
       </AnimatePresence>
 
       {current.id !== 'hero' && (
-      <div className="sticky bottom-0 z-20 mx-auto flex w-full max-w-2xl items-center justify-between gap-4 border-t border-white/60 bg-[#FAF7F5]/88 px-6 py-4 backdrop-blur-md sm:mb-4 sm:rounded-2xl sm:border sm:shadow-[0_-10px_30px_-20px_rgba(120,50,70,0.35)]">
+      <div className="fixed bottom-0 left-1/2 z-40 flex w-full max-w-2xl -translate-x-1/2 items-center justify-between gap-4 border-t border-white/60 bg-[#FAF7F5]/92 px-6 py-4 backdrop-blur-md sm:mb-4 sm:rounded-2xl sm:border sm:shadow-[0_-10px_30px_-20px_rgba(120,50,70,0.35)]">
         <button type="button" onClick={() => setIndex((i) => Math.max(i - 1, 0))} disabled={index === 0} className="inline-flex items-center gap-2 rounded-xl border border-[#E8DFDC] bg-white/75 px-5 py-3 text-sm font-medium text-[#6E6365] transition-all hover:border-[#E7B8C5] hover:text-[#A61731] disabled:cursor-not-allowed disabled:opacity-40">
           <span aria-hidden="true">←</span> Back
         </button>
@@ -670,7 +670,7 @@ function ApologyReveal({ data }) {
 
 function StepShell({ children }) {
   return (
-    <div className="relative mx-auto flex min-h-[68svh] w-full max-w-3xl items-center justify-center px-5 py-10 sm:px-8 sm:py-14">
+    <div className="relative mx-auto flex min-h-[68svh] w-full max-w-3xl items-center justify-center px-5 pb-28 pt-10 sm:px-8 sm:pt-14">
       <div className="w-full">{children}</div>
     </div>
   )
@@ -762,7 +762,9 @@ export default function ApologyGiftView() {
   if (revealedData) {
     return (
       <>
-        {(unlocked || celebrating) ? <ApologyReveal data={revealedData} /> : (
+        {unlocked ? (
+          <ApologyReveal data={revealedData} autoStart={true} />
+        ) : (
           <LockedGate theirName={info?.recipientName} hint={info?.hint} pinLength={pinLength} error={pinError} shake={shake} value={enteredPin} onChange={handleEnteredPinChange} onSubmit={handleUnlock} isLoading={isUnlocking} />
         )}
         <AnimatePresence>

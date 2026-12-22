@@ -5,6 +5,7 @@ import { assetUrl, getAnniversaryGift, unlockAnniversaryGift } from '../api/anni
 import BirthdayTransition from '../components/BirthdayTransition'
 import MagicHoldGate from '../components/MagicHoldGate'
 import { playChime, playClick, playTick } from '../utils/sfx'
+import { lockBodyScroll } from '../utils/scrollLock'
 
 function formatDuration(totalSeconds) {
   const s = Math.max(0, Math.floor(totalSeconds))
@@ -502,7 +503,7 @@ function ImageShredCanvas({ src, wideSrc, className = '' }) {
   }, [activeSrc])
 
   return (
-    <div ref={wrapRef} className={`relative h-full min-h-[100dvh] w-full ${className}`}>
+    <div ref={wrapRef} className={`relative h-full w-full ${className}`}>
       <div
         className="absolute inset-0 bg-cover bg-center"
         style={{ backgroundImage: `url("${activeSrc}")` }}
@@ -554,7 +555,7 @@ function IntroScene({ data }) {
   const hasNames = coupleName || partnerName
 
   return (
-    <div className="relative h-full min-h-[100dvh] w-full">
+    <div className="relative h-full w-full">
       <ImageShredCanvas src={ANNIVERSARY_IMAGE} wideSrc={ANNIVERSARY_IMAGE_WIDE} />
 
       <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-5 pb-16 text-center sm:px-10 sm:pb-10">
@@ -1854,10 +1855,15 @@ function GiftReveal({ data }) {
 
   useEffect(() => {
     if (current.id !== 'intro') return undefined
+    const unlock = lockBodyScroll()
+    window.scrollTo(0, 0)
     const timer = window.setTimeout(() => {
       setIndex((i) => Math.min(i + 1, sceneCount - 1))
     }, 5500)
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.clearTimeout(timer)
+      unlock()
+    }
   }, [current.id, sceneCount])
   const isLast = index === sceneCount - 1
   const nextLabel = isLast
@@ -1895,7 +1901,7 @@ function GiftReveal({ data }) {
   }
 
   return (
-    <div className="relative flex min-h-[100dvh] w-full flex-col bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] text-[#1E1E1E]">
+    <div className={`relative flex w-full flex-col bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] text-[#1E1E1E] ${current.id === 'intro' ? 'h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'}`}>
       <CelebrationHearts />
       <SceneDecor />
 
@@ -1937,7 +1943,7 @@ function GiftReveal({ data }) {
         <AnimatePresence mode="wait">
           <motion.div
             key="intro-full"
-            className="absolute inset-0 z-[5] min-h-[100dvh]"
+            className="absolute inset-0 z-[5] h-[100dvh] overflow-hidden"
             initial={{ opacity: 0, scale: 1.06 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}

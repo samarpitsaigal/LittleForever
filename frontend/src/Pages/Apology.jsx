@@ -291,11 +291,11 @@ export default function Apology() {
               <motion.div key="s1" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }} className="max-w-lg space-y-6">
                 <div className="relative pt-5">
                   <FieldLabel htmlFor="recipientName">Their name</FieldLabel>
-                  <input id="recipientName" type="text" value={form.recipientName} onChange={onChange('recipientName')} placeholder="e.g. Ananya" className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white" />
+                  <input id="recipientName" type="text" value={form.recipientName} onChange={onChange('recipientName')} placeholder="e.g. Ishita" className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white" />
                 </div>
                 <div className="relative pt-5">
                   <FieldLabel htmlFor="senderName">Your name</FieldLabel>
-                  <input id="senderName" type="text" value={form.senderName} onChange={onChange('senderName')} placeholder="e.g. Rahul" className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white" />
+                  <input id="senderName" type="text" value={form.senderName} onChange={onChange('senderName')} placeholder="e.g. Samarpit" className="w-full rounded-xl rounded-tl-none border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white" />
                 </div>
                 <div>
                   <p className="mb-3 text-sm font-medium text-[#6E6365]">Pick a mood <span className="font-normal text-[#8E8583]">(optional)</span></p>
