@@ -25,6 +25,10 @@ export function BirthdayLaunchProvider({ children }) {
     launchTo('/anniversary');
   }, [launchTo]);
 
+  const launchApology = useCallback(() => {
+    launchTo('/apology');
+  }, [launchTo]);
+
   const goToTarget = useCallback(() => {
     if (target) navigate(target);
   }, [navigate, target]);
@@ -34,9 +38,16 @@ export function BirthdayLaunchProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ launchBirthday, launchAnniversary }),
-    [launchBirthday, launchAnniversary]
+    () => ({ launchBirthday, launchAnniversary, launchApology }),
+    [launchBirthday, launchAnniversary, launchApology]
   );
+
+  const label =
+    target === '/anniversary'
+      ? 'Preparing your anniversary surprise'
+      : target === '/apology'
+        ? 'Preparing your apology message'
+        : 'Preparing your birthday surprise';
 
   return (
     <BirthdayLaunchContext.Provider value={value}>
@@ -45,7 +56,7 @@ export function BirthdayLaunchProvider({ children }) {
         {target && (
           <BirthdayTransition
             key={`launch-transition-${target}`}
-            label={target === '/anniversary' ? 'Preparing your anniversary surprise' : 'Preparing your birthday surprise'}
+            label={label}
             onNavigate={goToTarget}
             onComplete={finishLaunch}
           />

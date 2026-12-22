@@ -4,8 +4,10 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import Birthday from './Pages/Birthday'
 import Anniversary from './Pages/Anniversary'
+import Apology from './Pages/Apology'
 import GiftView from './Pages/GiftView'
 import AnniversaryGiftView from './Pages/AnniversaryGiftView'
+import ApologyGiftView from './Pages/ApologyGiftView'
 import { BirthdayLaunchProvider } from './components/BirthdayLaunchProvider'
 import { NavigationGuardProvider } from './components/NavigationGuard'
 
@@ -15,8 +17,11 @@ function App() {
     location.pathname === '/gift' ||
     location.pathname.startsWith('/gift/') ||
     location.pathname === '/anniversary/gift' ||
-    location.pathname.startsWith('/anniversary/gift/')
-  const isWidePage = isGiftView || location.pathname === '/anniversary'
+    location.pathname.startsWith('/anniversary/gift/') ||
+    location.pathname === '/apology/gift' ||
+    location.pathname.startsWith('/apology/gift/')
+  const isWidePage =
+    isGiftView || location.pathname === '/anniversary' || location.pathname === '/apology'
 
   return (
     <NavigationGuardProvider>
@@ -28,10 +33,13 @@ function App() {
               <Route path='/' element={<Home />} />
               <Route path='/birthday' element={<Birthday/>} />
               <Route path='/anniversary' element={<Anniversary/>} />
+              <Route path='/apology' element={<Apology/>} />
               <Route path='/gift' element={<GiftView />} />
               <Route path='/gift/:slug' element={<GiftView />} />
               <Route path='/anniversary/gift' element={<AnniversaryGiftView />} />
               <Route path='/anniversary/gift/:slug' element={<AnniversaryGiftView />} />
+              <Route path='/apology/gift' element={<ApologyGiftView />} />
+              <Route path='/apology/gift/:slug' element={<ApologyGiftView />} />
             </Routes>
           </main>
           {!isGiftView && <Footer/>}

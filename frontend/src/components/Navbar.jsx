@@ -15,7 +15,7 @@ const categories = [
 ]
 
 const Navbar = () => {
-  const { launchBirthday, launchAnniversary } = useBirthdayLaunch()
+  const { launchBirthday, launchAnniversary, launchApology } = useBirthdayLaunch()
   const navigate = useNavigate()
   const guard = useNavigationGuard()
 
@@ -70,13 +70,21 @@ const Navbar = () => {
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-4 [scrollbar-width:none]">
           {categories.map((category) => {
             const to =
-              category === 'Birthday' ? '/birthday' : category === 'Anniversary' ? '/anniversary' : '/'
+              category === 'Birthday'
+                ? '/birthday'
+                : category === 'Anniversary'
+                  ? '/anniversary'
+                  : category === 'Apology'
+                    ? '/apology'
+                    : '/'
             const onClick =
               category === 'Birthday'
                 ? guarded(launchBirthday)
                 : category === 'Anniversary'
                   ? guarded(launchAnniversary)
-                  : guarded(() => navigate(to))
+                  : category === 'Apology'
+                    ? guarded(launchApology)
+                    : guarded(() => navigate(to))
 
             return (
               <Link

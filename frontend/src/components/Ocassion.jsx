@@ -85,7 +85,7 @@ const occasions = [
 ]
 
 const Ocassion = () => {
-  const { launchBirthday, launchAnniversary } = useBirthdayLaunch()
+  const { launchBirthday, launchAnniversary, launchApology } = useBirthdayLaunch()
   const navigate = useNavigate()
   const guard = useNavigationGuard()
   const [index, setIndex] = useState(0)
@@ -127,17 +127,29 @@ const Ocassion = () => {
         </header>
 
         <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {occasions.map((item) => (
+          {occasions.map((item) => {
+            const to =
+              item.name === 'Birthday'
+                ? '/birthday'
+                : item.name === 'Anniversary'
+                  ? '/anniversary'
+                  : item.name === 'Apology'
+                    ? '/apology'
+                    : '/'
+            const onClick =
+              item.name === 'Birthday'
+                ? guarded(launchBirthday)
+                : item.name === 'Anniversary'
+                  ? guarded(launchAnniversary)
+                  : item.name === 'Apology'
+                    ? guarded(launchApology)
+                    : guarded(() => navigate(to))
+
+            return (
             <Link
               key={item.name}
-              to={item.name === 'Birthday' ? '/birthday' : item.name === 'Anniversary' ? '/anniversary' : '/'}
-              onClick={
-                item.name === 'Birthday'
-                  ? guarded(launchBirthday)
-                  : item.name === 'Anniversary'
-                    ? guarded(launchAnniversary)
-                    : guarded(() => navigate('/'))
-              }
+              to={to}
+              onClick={onClick}
               className={`group block cursor-pointer rounded-2xl bg-[#faf9f5] p-3 shadow-sm transition-all duration-300 ease-out transform-gpu hover:scale-[1.03] hover:shadow-2xl ${item.tilt}`}
             >
               <div className="relative overflow-hidden rounded-xl">
@@ -162,7 +174,8 @@ const Ocassion = () => {
                 {item.description}
               </p>
             </Link>
-          ))}
+            )
+          })}
         </div>
       </section>
 

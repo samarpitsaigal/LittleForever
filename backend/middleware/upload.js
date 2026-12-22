@@ -51,6 +51,12 @@ const anniversaryImageUpload = multer({
   limits: { fileSize: 5 * 1024 * 1024, files: 12 },
 })
 
+const apologyImageUpload = multer({
+  storage,
+  fileFilter: imageFilter,
+  limits: { fileSize: 5 * 1024 * 1024, files: 3 },
+})
+
 const voiceUpload = multer({
   storage,
   fileFilter: audioFilter,
@@ -59,4 +65,5 @@ const voiceUpload = multer({
 
 export const uploadPhotos = imageUpload.array('photos', 5)
 export const uploadAnniversaryPhotos = anniversaryImageUpload.array('photos', 12)
+export const uploadApologyPhotos = apologyImageUpload.array('photos', 3)
 export const uploadVoiceNote = voiceUpload.single('voice')
