@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { assetUrl, getApologyGift, unlockApologyGift } from '../api/apology'
@@ -30,89 +30,648 @@ function LockedGate({ theirName, hint, pinLength, error, shake, value, onChange,
 const MOOD_LABEL = { sorry: 'Truly sorry', miss: 'I miss you', regret: 'I messed up', care: 'I still care' }
 const MOOD_EMOJI = { sorry: '🥺', miss: '💭', regret: '😔', care: '🤍' }
 
+function useIsMobile(breakpoint = 768) {
+  const [mobile, setMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < breakpoint : false))
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${breakpoint - 1}px)`)
+    const onChange = (e) => setMobile(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [breakpoint])
+  return mobile
+}
+
+function ApologyHero() {
+  const isMobile = useIsMobile()
+  const src = isMobile ? '/appology/apo/heart_mobile.jpeg' : '/appology/apo/heart_lep.jpeg'
+  const cols = isMobile ? 10 : 16
+  const rows = isMobile ? 14 : 10
+  const pieces = useMemo(() => {
+    const rand = (seed) => {
+      const x = Math.sin(seed * 999) * 10000
+      return x - Math.floor(x)
+    }
+    const out = []
+    const maxDist = Math.hypot(cols / 2, rows / 2)
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c
+        const angle = rand(i + 1) * Math.PI * 2
+        const dist = 90 + rand(i + 101) * 170
+        const dx = Math.cos(angle) * dist
+        const dy = Math.sin(angle) * dist
+        const rot = (rand(i + 201) - 0.5) * 90
+        const sc = 0.72 + rand(i + 301) * 0.48
+        // Smooth center-outward ripple so every tiny piece settles into place gently.
+        const radial = Math.hypot(c - (cols - 1) / 2, r - (rows - 1) / 2) / maxDist
+        const delay = 0.1 + radial * 0.95 + rand(i + 401) * 0.15
+        out.push({ i, r, c, dx, dy, rot, sc, delay })
+      }
+    }
+    return out
+  }, [cols, rows])
+
+  return (
+    <section className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden bg-[#2a121b] px-6">
+      <div className="absolute inset-0" aria-hidden="true">
+        {pieces.map((p) => {
+          const w = 100 / cols
+          const h = 100 / rows
+          const left = p.c * w
+          const top = p.r * h
+          const posX = cols === 1 ? 50 : (p.c / (cols - 1)) * 100
+          const posY = rows === 1 ? 50 : (p.r / (rows - 1)) * 100
+          return (
+            <motion.div
+              key={`${src}-${p.i}`}
+              className="absolute"
+              style={{
+                left: `${left}%`,
+                top: `${top}%`,
+                width: `${w + 0.28}%`,
+                height: `${h + 0.28}%`,
+                backgroundImage: `url('${src}')`,
+                backgroundSize: `${cols * 100}% ${rows * 100}%`,
+                backgroundPosition: `${posX}% ${posY}%`,
+                backgroundRepeat: 'no-repeat',
+                willChange: 'transform, opacity',
+              }}
+              initial={{ x: p.dx, y: p.dy, opacity: 0, rotate: p.rot, scale: p.sc, filter: 'blur(7px)' }}
+              animate={{ x: 0, y: 0, opacity: 1, rotate: 0, scale: 1, filter: 'blur(0px)' }}
+              transition={{ duration: 2.35, delay: p.delay, ease: [0.16, 1, 0.3, 1] }}
+            />
+          )
+        })}
+      </div>
+      <div className="absolute inset-0 bg-black/28" aria-hidden="true" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/40" aria-hidden="true" />
+
+      <div className="relative z-10 flex max-w-5xl flex-col items-center text-center">
+        <motion.p
+          initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          transition={{ duration: 1.1, delay: 1.65, ease: [0.22, 1, 0.36, 1] }}
+          className="mb-4 text-xs font-semibold uppercase tracking-[0.35em] text-[#FFE7D2]/90 sm:text-sm"
+        >
+          From my heart
+        </motion.p>
+        <motion.h1
+          initial={{ opacity: 0, y: 28, scale: 0.96, filter: 'blur(10px)' }}
+          animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+          transition={{ duration: 1.25, delay: 1.9, ease: [0.16, 1, 0.3, 1] }}
+          className="px-2 text-5xl leading-tight tracking-wide text-white sm:text-6xl md:text-7xl"
+          style={{
+            fontFamily: "'Great Vibes', cursive",
+            textShadow:
+              "0 0 12px rgba(255, 220, 180, 0.9), 0 0 25px rgba(255, 180, 130, 0.7), 0 2px 4px rgba(0,0,0,0.5)",
+          }}
+        >
+          My apologies, please give me
+          <br />
+          a chance to make it right
+        </motion.h1>
+      </div>
+    </section>
+  )
+}
+
+function CornerFlourish({ position }) {
+  const placement = {
+    'top-left': '-left-5 -top-5',
+    'top-right': '-right-5 -top-5',
+    'bottom-left': '-left-5 -bottom-5',
+    'bottom-right': '-right-5 -bottom-5',
+  }
+  const mirror = {
+    'top-left': 'none',
+    'top-right': 'scaleX(-1)',
+    'bottom-left': 'scaleY(-1)',
+    'bottom-right': 'scale(-1)',
+  }
+  const gradId = `flourish-${position}`
+  return (
+    <div aria-hidden="true" className={`pointer-events-none absolute ${placement[position]} h-20 w-20 sm:h-28 sm:w-28`} style={{ transform: mirror[position] }}>
+      <motion.svg
+        viewBox="0 0 100 100"
+        className="h-full w-full"
+        initial={{ opacity: 0, scale: 0.6 }}
+        animate={{ opacity: [0.7, 1, 0.7], scale: [1, 1.05, 1], rotate: [0, 3, -3, 0] }}
+        transition={{ opacity: { duration: 3, repeat: Infinity, ease: 'easeInOut' }, scale: { duration: 4, repeat: Infinity, ease: 'easeInOut' }, rotate: { duration: 6, repeat: Infinity, ease: 'easeInOut' }, delay: 0.4 }}
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#C81E4C" />
+            <stop offset="55%" stopColor="#E86A8A" />
+            <stop offset="100%" stopColor="#E8B07A" />
+          </linearGradient>
+        </defs>
+        <path d="M6 92 C6 48 26 20 70 10" fill="none" stroke={`url(#${gradId})`} strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
+        <path d="M18 66 C28 54 42 56 46 44 C34 42 22 48 18 66 Z" fill={`url(#${gradId})`} opacity="0.55" />
+        <path d="M44 32 C54 22 68 24 74 36 C62 40 50 40 44 32 Z" fill={`url(#${gradId})`} opacity="0.4" />
+        <path d="M40 34 C47 24 62 26 62 38 C62 48 47 56 40 64 C33 56 18 48 18 38 C18 26 33 24 40 34 Z" fill={`url(#${gradId})`} opacity="0.9" />
+        <circle cx="84" cy="16" r="3" fill="#E8B07A" />
+        <circle cx="12" cy="42" r="2.2" fill="#E86A8A" />
+        <path d="M78 56 L80 62 L86 64 L80 66 L78 72 L76 66 L70 64 L76 62 Z" fill="#E8B07A" opacity="0.85" />
+      </motion.svg>
+    </div>
+  )
+}
+
+function SideGarland({ side }) {
+  const isLeft = side === 'left'
+  return (
+    <motion.div
+      aria-hidden="true"
+      className={`pointer-events-none absolute top-1/2 hidden -translate-y-1/2 flex-col items-center gap-4 md:flex ${isLeft ? 'left-4 lg:left-10' : 'right-4 lg:right-10'}`}
+      animate={{ y: ['-50%', '-54%', '-50%'], opacity: [0.55, 0.95, 0.55] }}
+      transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: isLeft ? 0 : 0.8 }}
+    >
+      <span className="text-lg text-[#E86A8A]/70">✦</span>
+      <div className="h-16 w-[1.5px] rounded-full" style={{ background: 'linear-gradient(180deg, transparent, #E8A0B5, transparent)' }} />
+      <motion.span className="text-2xl text-[#D94F78]/75 drop-shadow-[0_0_10px_rgba(200,30,76,0.35)]" animate={{ scale: [1, 1.18, 1], rotate: [0, -10, 10, 0] }} transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}>♥</motion.span>
+      <span className="text-sm text-[#E8B07A]/80">✧</span>
+      <motion.span className="text-xl text-[#E86A8A]/70" animate={{ scale: [1, 1.2, 1], rotate: [0, 10, -10, 0] }} transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}>♥</motion.span>
+      <div className="h-16 w-[1.5px] rounded-full" style={{ background: 'linear-gradient(180deg, transparent, #E8A0B5, transparent)' }} />
+      <span className="text-lg text-[#E8B07A]/80">✦</span>
+    </motion.div>
+  )
+}
+
+function IntroStep({ data }) {
+  return (
+    <section className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden px-5 py-16 sm:px-8" style={{ background: 'linear-gradient(145deg, #FFF5F7 0%, #FFE3EC 36%, #FDE9DC 72%, #FFF7F0 100%)' }}>
+      {/* Subtle decorative pattern */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-45" style={{ backgroundImage: 'radial-gradient(rgba(200,30,76,0.13) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+
+      {/* Animated gradient orbs */}
+      <motion.div aria-hidden="true" className="pointer-events-none absolute -left-28 -top-24 h-96 w-96 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(232,106,138,0.45) 0%, rgba(232,106,138,0) 70%)' }} animate={{ x: [0, 45, -20, 0], y: [0, 30, -15, 0], scale: [1, 1.15, 0.95, 1] }} transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut' }} />
+      <motion.div aria-hidden="true" className="pointer-events-none absolute -right-24 bottom-0 h-[28rem] w-[28rem] rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(246,193,143,0.5) 0%, rgba(246,193,143,0) 70%)' }} animate={{ x: [0, -40, 20, 0], y: [0, -30, 15, 0], scale: [1, 1.12, 0.92, 1] }} transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut' }} />
+      <motion.div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 65%)' }} animate={{ scale: [1, 1.18, 1], opacity: [0.7, 1, 0.7] }} transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }} />
+
+      {/* Floating sparkles & hearts around all sides */}
+      {[
+        { left: '8%', top: '14%', delay: 0, size: 'text-xl' },
+        { left: '90%', top: '18%', delay: 0.7, size: 'text-2xl' },
+        { left: '12%', top: '80%', delay: 1.3, size: 'text-lg' },
+        { left: '88%', top: '78%', delay: 0.4, size: 'text-xl' },
+        { left: '50%', top: '7%', delay: 1.1, size: 'text-base' },
+        { left: '50%', top: '91%', delay: 0.9, size: 'text-lg' },
+      ].map((s, i) => (
+        <motion.span key={i} aria-hidden="true" className={`pointer-events-none absolute ${s.size} text-[#E26A8A]/60 drop-shadow-[0_0_10px_rgba(232,106,138,0.5)]`} style={{ left: s.left, top: s.top }} animate={{ y: [0, -16, 0], rotate: [0, i % 2 ? 12 : -12, 0], opacity: [0.35, 0.9, 0.35] }} transition={{ duration: 3.6 + i * 0.4, repeat: Infinity, delay: s.delay, ease: 'easeInOut' }}>
+          {i % 2 === 0 ? '✦' : '♥'}
+        </motion.span>
+      ))}
+
+      {/* Left / right coded garlands */}
+      <SideGarland side="left" />
+      <SideGarland side="right" />
+
+      {/* Top & bottom coded ornaments */}
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-3 w-36 -translate-x-1/2 sm:top-6 sm:w-44">
+        <motion.svg viewBox="0 0 160 46" className="w-full" animate={{ y: [0, 5, 0], opacity: [0.75, 1, 0.75] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}>
+          <defs>
+            <linearGradient id="topOrnament" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#E86A8A" stopOpacity="0.2" />
+              <stop offset="50%" stopColor="#C81E4C" />
+              <stop offset="100%" stopColor="#E86A8A" stopOpacity="0.2" />
+            </linearGradient>
+          </defs>
+          <path d="M6 28 C42 6 118 6 154 28" fill="none" stroke="url(#topOrnament)" strokeWidth="1.6" />
+          <path d="M80 32 C86 24 98 26 98 35 C98 43 86 48 80 54 C74 48 62 43 62 35 C62 26 74 24 80 32 Z" fill="#C81E4C" opacity="0.85" />
+          <circle cx="42" cy="18" r="3" fill="#E8B07A" />
+          <circle cx="118" cy="18" r="3" fill="#E8B07A" />
+          <path d="M24 22 L26 26 L30 28 L26 30 L24 34 L22 30 L18 28 L22 26 Z" fill="#E86A8A" opacity="0.7" />
+          <path d="M136 22 L138 26 L142 28 L138 30 L136 34 L134 30 L130 28 L134 26 Z" fill="#E86A8A" opacity="0.7" />
+        </motion.svg>
+      </div>
+
+      <div aria-hidden="true" className="pointer-events-none absolute bottom-3 left-1/2 w-48 -translate-x-1/2 opacity-80 sm:bottom-6 sm:w-56">
+        <motion.svg viewBox="0 0 220 38" className="w-full" animate={{ y: [0, -4, 0] }} transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}>
+          <path d="M8 12 C60 34 160 34 212 12" fill="none" stroke="#E8B07A" strokeWidth="1.5" strokeDasharray="3 5" opacity="0.7" />
+          <path d="M110 20 C114 15 122 16 122 22 C122 28 114 32 110 36 C106 32 98 28 98 22 C98 16 106 15 110 20 Z" fill="#E86A8A" opacity="0.8" />
+          <circle cx="60" cy="23" r="2.5" fill="#C81E4C" opacity="0.65" />
+          <circle cx="160" cy="23" r="2.5" fill="#C81E4C" opacity="0.65" />
+        </motion.svg>
+      </div>
+
+      <motion.div
+        className="relative w-full max-w-2xl"
+        animate={{ y: [0, -7, 0] }}
+        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+      >
+        {/* Rotating gradient halo behind card */}
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -inset-4 rounded-[2.75rem] opacity-55 blur-2xl" style={{ background: 'conic-gradient(from 0deg, rgba(232,106,138,0.45), rgba(246,193,143,0.45), rgba(255,255,255,0.2), rgba(232,106,138,0.45))' }} animate={{ rotate: 360 }} transition={{ duration: 18, repeat: Infinity, ease: 'linear' }} />
+
+        {/* Four corner flourishes */}
+        <CornerFlourish position="top-left" />
+        <CornerFlourish position="top-right" />
+        <CornerFlourish position="bottom-left" />
+        <CornerFlourish position="bottom-right" />
+
+        <motion.div
+          initial={{ opacity: 0, y: 36, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          className="relative w-full overflow-hidden rounded-[2rem] border border-white/85 bg-white/60 px-8 py-10 text-center shadow-[0_35px_90px_-30px_rgba(180,45,85,0.45)] backdrop-blur-xl sm:px-12 sm:py-14"
+          style={{ backgroundImage: 'linear-gradient(160deg, rgba(255,255,255,0.88) 0%, rgba(255,240,245,0.72) 50%, rgba(255,246,236,0.78) 100%)' }}
+        >
+          {/* Inner double frame + corner beads */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-[1.5rem] border border-[#E9B6C5]/50" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-4 rounded-[1.4rem] border border-white/80" />
+          {[['left-5 top-5'], ['right-5 top-5'], ['left-5 bottom-5'], ['right-5 bottom-5']].map(([pos], i) => (
+            <span key={i} aria-hidden="true" className={`pointer-events-none absolute ${pos} h-2 w-2 rounded-full`} style={{ background: 'linear-gradient(135deg, #C81E4C, #E8B07A)' }} />
+          ))}
+
+          {/* Top & bottom gradient ribbon accents */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-10 top-0 h-1 rounded-b-full" style={{ background: 'linear-gradient(90deg, transparent, #E86A8A, #E8B07A, #E86A8A, transparent)' }} />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-10 bottom-0 h-1 rounded-t-full" style={{ background: 'linear-gradient(90deg, transparent, #E8B07A, #E86A8A, #E8B07A, transparent)' }} />
+
+          {/* gradient border glow */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[2rem] p-[2px]" style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.95), rgba(232,106,138,0.45), rgba(246,193,143,0.5), rgba(255,255,255,0.95))', WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)', WebkitMaskComposite: 'xor', maskComposite: 'exclude' }} />
+          {/* shimmer sweep */}
+          <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-[-18deg]" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent)' }} animate={{ x: ['0%', '320%'] }} transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1.5 }} />
+
+          <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 14, delay: 0.15 }} className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-full text-2xl text-white shadow-[0_12px_32px_-8px_rgba(200,30,76,0.65)] ring-4 ring-white/80" style={{ background: 'linear-gradient(135deg, #F37A99 0%, #C81E4C 100%)' }}>
+            ♥
+          </motion.div>
+
+          <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.6 }} className="relative mt-6 text-[11px] font-semibold uppercase tracking-[0.4em] text-[#B35A72] sm:text-xs">
+            A message for you
+          </motion.p>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={{ delay: 0.45, duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+            className="relative mt-4 font-serif text-5xl font-bold tracking-tight sm:text-6xl md:text-7xl"
+            style={{ background: 'linear-gradient(120deg, #9E1239 0%, #C81E4C 38%, #E86A8A 65%, #D99B6C 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}
+          >
+            Sorry {data.recipientName || 'there'}
+          </motion.h1>
+
+          <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.75, duration: 0.7, ease: 'easeOut' }} className="relative mx-auto mt-5 h-[2px] w-24 rounded-full" style={{ background: 'linear-gradient(90deg, transparent, #E86A8A, #D99B6C, transparent)' }} />
+
+          <motion.p initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85, duration: 0.75 }} className="relative mx-auto mt-6 max-w-lg text-base leading-relaxed text-[#6E4E58] sm:text-xl">
+            {data.senderName ? <>It&apos;s me, <span className="font-semibold text-[#B31945]">{data.senderName}</span>.</> : <>It&apos;s me.</>} I have something honest to tell you.
+          </motion.p>
+
+          {data.mood && MOOD_LABEL[data.mood] && (
+            <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.05, duration: 0.55 }} className="relative mt-7 inline-flex items-center gap-2 rounded-full border border-white/90 px-5 py-2.5 text-sm font-medium text-[#8E3D56] shadow-[0_10px_28px_-12px_rgba(200,30,76,0.45)]" style={{ background: 'linear-gradient(110deg, rgba(255,255,255,0.95), rgba(255,236,242,0.9))' }}>
+              <motion.span aria-hidden="true" animate={{ rotate: [0, -12, 12, 0], scale: [1, 1.18, 1] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}>{MOOD_EMOJI[data.mood]}</motion.span>
+              <span>{MOOD_LABEL[data.mood]}</span>
+            </motion.div>
+          )}
+        </motion.div>
+      </motion.div>
+    </section>
+  )
+}
+
+function WhatHappenedStep({ data }) {
+  return (
+    <section className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden px-5 py-16 sm:px-8" style={{ background: 'linear-gradient(155deg, #FFF6F3 0%, #FFE7EC 45%, #FBE0E6 78%, #FFF5E8 100%)' }}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(rgba(200,30,76,0.12) 1px, transparent 1px)', backgroundSize: '26px 26px' }} />
+      <motion.div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-20 h-96 w-96 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(232,106,138,0.4) 0%, rgba(232,106,138,0) 70%)' }} animate={{ x: [0, 38, -15, 0], y: [0, 24, -10, 0], scale: [1, 1.12, 1] }} transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }} />
+      <motion.div aria-hidden="true" className="pointer-events-none absolute -right-24 bottom-0 h-[26rem] w-[26rem] rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(246,193,143,0.45) 0%, rgba(246,193,143,0) 70%)' }} animate={{ x: [0, -34, 15, 0], y: [0, -24, 10, 0], scale: [1, 1.12, 1] }} transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }} />
+      {[
+        { left: '10%', top: '22%', delay: 0 },
+        { left: '88%', top: '26%', delay: 0.7 },
+        { left: '14%', top: '76%', delay: 1.1 },
+        { left: '86%', top: '74%', delay: 0.4 },
+      ].map((s, i) => (
+        <motion.span key={i} aria-hidden="true" className="pointer-events-none absolute text-xl text-[#E26A8A]/55" style={{ left: s.left, top: s.top }} animate={{ y: [0, -16, 0], rotate: [0, i % 2 ? 12 : -12, 0], opacity: [0.3, 0.9, 0.3] }} transition={{ duration: 3.8 + i * 0.4, repeat: Infinity, delay: s.delay, ease: 'easeInOut' }}>
+          {i % 2 === 0 ? '✦' : '♥'}
+        </motion.span>
+      ))}
+
+      <div className="relative w-full max-w-2xl">
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -inset-4 rounded-[2.75rem] opacity-50 blur-2xl" style={{ background: 'conic-gradient(from 0deg, rgba(232,106,138,0.45), rgba(246,193,143,0.45), rgba(255,255,255,0.2), rgba(232,106,138,0.45))' }} animate={{ rotate: 360 }} transition={{ duration: 20, repeat: Infinity, ease: 'linear' }} />
+        <CornerFlourish position="top-left" />
+        <CornerFlourish position="top-right" />
+        <CornerFlourish position="bottom-left" />
+        <CornerFlourish position="bottom-right" />
+
+        <motion.div
+          initial={{ opacity: 0, y: 40, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          className="relative overflow-hidden rounded-[2rem] border border-white/90 px-7 py-10 text-center shadow-[0_38px_95px_-30px_rgba(180,45,85,0.45)] backdrop-blur-xl sm:px-12 sm:py-14"
+          style={{ backgroundImage: 'linear-gradient(165deg, rgba(255,255,255,0.92) 0%, rgba(255,243,246,0.82) 52%, rgba(255,248,238,0.88) 100%)' }}
+        >
+          <div aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-[1.5rem] border border-[#E9B6C5]/50" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-10 top-0 h-1 rounded-b-full" style={{ background: 'linear-gradient(90deg, transparent, #E86A8A, #E8B07A, #E86A8A, transparent)' }} />
+          <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-[-18deg]" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.7), transparent)' }} animate={{ x: ['0%', '320%'] }} transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1.6 }} />
+
+          <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 14 }} className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-full text-xl text-white shadow-[0_12px_30px_-8px_rgba(200,30,76,0.6)] ring-4 ring-white/85" style={{ background: 'linear-gradient(135deg, #F37A99 0%, #C81E4C 100%)' }}>
+            ✦
+          </motion.div>
+          <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.6 }} className="relative mt-5 text-[11px] font-semibold uppercase tracking-[0.38em] text-[#B35A72] sm:text-xs">
+            Let me explain
+          </motion.p>
+          <motion.h2 initial={{ opacity: 0, y: 22, filter: 'blur(7px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: 0.32, duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className="relative mt-3 font-serif text-4xl font-bold tracking-tight sm:text-5xl" style={{ background: 'linear-gradient(120deg, #9E1239 0%, #C81E4C 50%, #D99B6C 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+            What happened
+          </motion.h2>
+          <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.5, duration: 0.7 }} className="relative mx-auto mt-4 h-[2px] w-20 rounded-full" style={{ background: 'linear-gradient(90deg, transparent, #E86A8A, transparent)' }} />
+
+          <motion.blockquote
+            initial={{ opacity: 0, y: 22, filter: 'blur(6px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={{ delay: 0.65, duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+            className="relative mt-7 rounded-2xl border border-[#F0D4DC] px-5 py-6 text-left shadow-[0_12px_30px_-20px_rgba(180,45,85,0.4)] sm:px-8 sm:py-7"
+            style={{ background: 'linear-gradient(135deg, rgba(255,240,245,0.95), rgba(255,248,240,0.92))' }}
+          >
+            <span aria-hidden="true" className="absolute inset-y-3 left-0 w-1 rounded-r-full" style={{ background: 'linear-gradient(180deg, #E86A8A, #E8B07A)' }} />
+            <span aria-hidden="true" className="absolute right-5 top-2 font-serif text-5xl leading-none text-[#E8B07A]/35">“</span>
+            <p className="font-serif text-lg italic leading-relaxed text-[#5D434B] sm:text-xl sm:leading-9">{data.whatHappened}</p>
+          </motion.blockquote>
+        </motion.div>
+      </div>
+    </section>
+  )
+}
+
+function WritingPen() {
+  return (
+    <motion.span
+      aria-hidden="true"
+      className="relative ml-[2px] inline-block h-[1.1em] w-[1em] align-[-0.18em]"
+      animate={{ y: [0, -2.5, 0], rotate: [-16, -9, -16] }}
+      transition={{ duration: 0.3, repeat: Infinity, ease: 'easeInOut' }}
+    >
+      <svg viewBox="0 0 24 24" className="h-full w-full drop-shadow-[0_2px_4px_rgba(90,30,50,0.45)]">
+        <path d="M19 3 L21 5 L10 16 L8 14 Z" fill="#C81E4C" />
+        <path d="M8 14 L10 16 L5 21 L3 19 Z" fill="#E8B07A" />
+        <path d="M5 21 L10 16" stroke="#7A3B54" strokeWidth="0.8" />
+        <circle cx="4.5" cy="20.5" r="1.2" fill="#C81E4C" />
+      </svg>
+      <span className="absolute -bottom-0.5 left-0 h-1.5 w-1.5 rounded-full bg-[#C81E4C]/80 shadow-[0_0_8px_#E86A8A]" />
+    </motion.span>
+  )
+}
+
+function LetterStep({ data }) {
+  const fullText = String(data.apologyLetter || '')
+  const [visibleCount, setVisibleCount] = useState(0)
+  const writing = visibleCount < fullText.length
+  const timerRef = useRef(null)
+
+  useEffect(() => {
+    if (!fullText) return undefined
+    const charsPerTick = fullText.length > 1200 ? 2 : 1
+    const tickMs = Math.max(32, Math.min(75, Math.floor(15000 / (fullText.length / charsPerTick))))
+    timerRef.current = window.setInterval(() => {
+      setVisibleCount((n) => (n >= fullText.length ? n : Math.min(n + charsPerTick, fullText.length)))
+    }, tickMs)
+    return () => window.clearInterval(timerRef.current)
+  }, [fullText])
+
+  const revealAll = () => {
+    window.clearInterval(timerRef.current)
+    setVisibleCount(fullText.length)
+  }
+
+  return (
+    <section className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden px-5 py-16 sm:px-8" style={{ background: 'linear-gradient(155deg, #FFF8F4 0%, #FFE9EE 40%, #FBE0E6 75%, #FFF3E6 100%)' }}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-45" style={{ backgroundImage: 'radial-gradient(rgba(200,30,76,0.12) 1px, transparent 1px)', backgroundSize: '26px 26px' }} />
+      <motion.div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-20 h-96 w-96 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(232,106,138,0.42) 0%, rgba(232,106,138,0) 70%)' }} animate={{ x: [0, 40, -15, 0], y: [0, 25, -10, 0], scale: [1, 1.14, 1] }} transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }} />
+      <motion.div aria-hidden="true" className="pointer-events-none absolute -right-24 bottom-0 h-[28rem] w-[28rem] rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(246,193,143,0.48) 0%, rgba(246,193,143,0) 70%)' }} animate={{ x: [0, -35, 15, 0], y: [0, -25, 10, 0], scale: [1, 1.12, 1] }} transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }} />
+
+      {[
+        { left: '9%', top: '20%', delay: 0 },
+        { left: '90%', top: '24%', delay: 0.8 },
+        { left: '12%', top: '78%', delay: 1.2 },
+        { left: '88%', top: '76%', delay: 0.4 },
+      ].map((s, i) => (
+        <motion.span key={i} aria-hidden="true" className="pointer-events-none absolute text-xl text-[#E26A8A]/55 drop-shadow-[0_0_10px_rgba(232,106,138,0.45)]" style={{ left: s.left, top: s.top }} animate={{ y: [0, -18, 0], rotate: [0, i % 2 ? 14 : -14, 0], opacity: [0.3, 0.9, 0.3] }} transition={{ duration: 3.8 + i * 0.5, repeat: Infinity, delay: s.delay, ease: 'easeInOut' }}>
+          {i % 2 === 0 ? '✦' : '♥'}
+        </motion.span>
+      ))}
+
+      <div className="relative w-full max-w-3xl">
+        <motion.div aria-hidden="true" className="pointer-events-none absolute -inset-4 rounded-[2.75rem] opacity-50 blur-2xl" style={{ background: 'conic-gradient(from 0deg, rgba(232,106,138,0.45), rgba(246,193,143,0.45), rgba(255,255,255,0.2), rgba(232,106,138,0.45))' }} animate={{ rotate: 360 }} transition={{ duration: 20, repeat: Infinity, ease: 'linear' }} />
+        <CornerFlourish position="top-left" />
+        <CornerFlourish position="top-right" />
+        <CornerFlourish position="bottom-left" />
+        <CornerFlourish position="bottom-right" />
+
+        <motion.article
+          initial={{ opacity: 0, y: 42, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          className="relative overflow-hidden rounded-[2rem] border border-white/90 px-6 py-9 text-center shadow-[0_38px_95px_-30px_rgba(180,45,85,0.45)] backdrop-blur-xl sm:px-12 sm:py-12"
+          style={{ backgroundImage: 'linear-gradient(165deg, rgba(255,255,255,0.92) 0%, rgba(255,243,246,0.82) 52%, rgba(255,248,238,0.88) 100%)' }}
+        >
+          <div aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-[1.5rem] border border-[#E9B6C5]/50" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-10 top-0 h-1 rounded-b-full" style={{ background: 'linear-gradient(90deg, transparent, #E86A8A, #E8B07A, #E86A8A, transparent)' }} />
+          <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-[-18deg]" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.7), transparent)' }} animate={{ x: ['0%', '320%'] }} transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1.6 }} />
+
+          <motion.div initial={{ scale: 0, rotate: -25 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 170, damping: 13, delay: 0.1 }} className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-full text-xl text-white shadow-[0_12px_30px_-8px_rgba(200,30,76,0.65)] ring-4 ring-white/85" style={{ background: 'linear-gradient(135deg, #F37A99 0%, #C81E4C 100%)' }}>
+            ♥
+          </motion.div>
+          <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.6 }} className="relative mt-4 text-[11px] font-semibold uppercase tracking-[0.38em] text-[#B35A72] sm:text-xs">
+            From the heart
+          </motion.p>
+          <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.4, duration: 0.7 }} className="relative mx-auto mt-4 h-[2px] w-20 rounded-full" style={{ background: 'linear-gradient(90deg, transparent, #E86A8A, transparent)' }} />
+
+          <div
+            className="relative mt-7 rounded-2xl border border-[#F0DCE1] px-5 py-6 text-left sm:px-8 sm:py-8"
+            style={{
+              backgroundImage: 'repeating-linear-gradient(180deg, rgba(255,255,255,0) 0px, rgba(255,255,255,0) 39px, rgba(232,160,181,0.22) 40px), linear-gradient(160deg, rgba(255,253,251,0.95), rgba(255,246,248,0.85))',
+              backgroundPosition: '0 8px, 0 0',
+            }}
+          >
+            <p
+              className="min-h-[3rem] whitespace-pre-wrap text-lg leading-10 text-[#3F2F34] sm:text-[1.35rem] sm:leading-[2.75rem]"
+              style={{ fontFamily: "'Shantell Sans', 'Great Vibes', cursive", letterSpacing: '0.01em' }}
+            >
+              {fullText.slice(0, visibleCount)}
+              {writing && <WritingPen />}
+            </p>
+
+            {writing && (
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#F0DCE1] pt-3">
+                <span className="flex items-center gap-2 text-[11px] font-medium tracking-wide text-[#B35A72]">
+                  <motion.span className="h-1.5 w-1.5 rounded-full bg-[#C81E4C]" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 0.9, repeat: Infinity }} />
+                  Writing from my heart...
+                </span>
+                <button type="button" onClick={revealAll} className="text-[11px] font-medium text-[#A61731] underline underline-offset-4 transition-colors hover:text-[#C81E4C]">
+                  Show full letter
+                </button>
+              </div>
+            )}
+          </div>
+
+          {!writing && (
+            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="relative mt-7 text-right sm:text-center">
+              <span className="font-serif text-xl italic text-[#A03A58]">— {data.senderName || 'Me'}</span>
+              <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.6, delay: 0.15 }} className="ml-auto mt-2 h-[2px] w-16 rounded-full sm:mx-auto" style={{ background: 'linear-gradient(90deg, transparent, #E86A8A, transparent)' }} />
+            </motion.div>
+          )}
+        </motion.article>
+      </div>
+    </section>
+  )
+}
+
 function ApologyReveal({ data }) {
   const photos = (data.photos || []).map((p) => ({ ...p, src: assetUrl(p.url) })).filter((p) => p.src)
   const [activePhoto, setActivePhoto] = useState(null)
 
+  const steps = [
+    { id: 'hero', label: 'Opening' },
+    { id: 'intro', label: 'Message' },
+    ...(data.whatHappened ? [{ id: 'what', label: 'What happened' }] : []),
+    { id: 'letter', label: 'From the heart' },
+    ...(Array.isArray(data.promises) && data.promises.length > 0 ? [{ id: 'promises', label: 'Promises' }] : []),
+    ...(photos.length > 0 ? [{ id: 'photos', label: 'Memories' }] : []),
+    ...(data.closingLine ? [{ id: 'closing', label: 'Closing' }] : []),
+  ]
+  const [index, setIndex] = useState(0)
+  const current = steps[index] || steps[0]
+  const isLast = index === steps.length - 1
+
+  const goTo = (i) => { if (i === index) return; playClick(); setIndex(i); window.scrollTo(0, 0) }
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        setIndex((i) => Math.min(i + 1, steps.length - 1))
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault()
+        setIndex((i) => Math.max(i - 1, 0))
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [steps.length])
+
+  useEffect(() => { window.scrollTo(0, 0) }, [index])
+
+  // Hero auto-slides to the styled second step once the pieces have joined.
+  useEffect(() => {
+    if (current.id !== 'hero') return undefined
+    const timer = window.setTimeout(() => setIndex(1), 3600)
+    return () => window.clearTimeout(timer)
+  }, [current.id])
+
+  // Keep the hero image fixed to the viewport (no scrolling on step 1).
+  useEffect(() => {
+    if (current.id !== 'hero') return undefined
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [current.id])
+
+  const renderStep = () => {
+    switch (current.id) {
+      case 'hero':
+        return <ApologyHero />
+      case 'intro':
+        return <IntroStep data={data} />
+      case 'what':
+        return <WhatHappenedStep data={data} />
+      case 'letter':
+        return <LetterStep data={data} />
+      case 'promises':
+        return (
+          <StepShell>
+            <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#B35A72] text-center">Promises going forward</p>
+              <div className="mt-5 grid gap-3">
+                {data.promises.map((p, i) => (
+                  <motion.div key={i} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.45, delay: i * 0.06 }} className="flex items-start gap-3 rounded-2xl border border-[#ECDADD] bg-white/85 px-4 py-4 shadow-sm">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FBE8ED] text-sm text-[#C81E4C]">♥</span>
+                    <p className="text-sm leading-relaxed text-[#4A3A3E] sm:text-base">{p}</p>
+                  </motion.div>
+                ))}
+              </div>
+            </motion.section>
+          </StepShell>
+        )
+      case 'photos':
+        return (
+          <StepShell>
+            <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#B35A72] text-center">A memory worth holding on to</p>
+              <div className={`mt-5 grid gap-4 ${photos.length === 1 ? 'grid-cols-1' : photos.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
+                {photos.map((photo, i) => (
+                  <motion.button key={i} type="button" onClick={() => setActivePhoto(i)} whileHover={{ y: -4 }} className="group overflow-hidden rounded-2xl border border-[#ECD7DD] bg-white p-2 shadow-[0_10px_24px_-14px_rgba(120,50,70,0.35)]">
+                    <img src={photo.src} alt={photo.filename || `Memory ${i + 1}`} className="aspect-[4/5] w-full rounded-xl object-cover transition duration-500 group-hover:scale-[1.02]" loading="lazy" />
+                  </motion.button>
+                ))}
+              </div>
+            </motion.section>
+          </StepShell>
+        )
+      case 'closing':
+        return (
+          <StepShell>
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="text-center">
+              <p className="mx-auto max-w-xl font-serif text-2xl italic leading-relaxed text-[#7A4355] sm:text-3xl">
+                "{data.closingLine}"
+              </p>
+              <p className="mt-10 text-sm font-medium text-[#A03A58]">— {data.senderName || 'Me'}</p>
+              <p className="mt-14 text-xs tracking-wide text-[#A49397]">Made with love on LittleForever</p>
+            </motion.div>
+          </StepShell>
+        )
+      default:
+        return null
+    }
+  }
+
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-gradient-to-b from-[#F9EEF0] via-[#FAF7F5] to-[#F6ECE8]">
-      <div className="pointer-events-none absolute -left-24 top-16 h-72 w-72 rounded-full bg-[#F3C9D4]/50 blur-3xl" />
-      <div className="pointer-events-none absolute -right-20 top-[35%] h-72 w-72 rounded-full bg-[#F7DCC8]/40 blur-3xl" />
+    <div className={`relative w-full bg-gradient-to-b from-[#F9EEF0] via-[#FAF7F5] to-[#F6ECE8] ${current.id === 'hero' ? 'h-[100svh] overflow-hidden' : 'min-h-[100svh] overflow-x-hidden'}`}>
+      <div className="pointer-events-none absolute -left-24 top-16 h-72 w-72 rounded-full bg-[#F3C9D4]/40 blur-3xl" />
+      <div className="pointer-events-none absolute -right-20 top-[35%] h-72 w-72 rounded-full bg-[#F7DCC8]/35 blur-3xl" />
 
-      <main className="relative mx-auto w-full max-w-3xl px-5 pb-20 pt-14 sm:px-8 sm:pt-20">
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]">A message for you</p>
-          <h1 className="mt-4 font-serif text-4xl font-bold tracking-tight text-[#1E1E1E] sm:text-5xl">Hi {data.recipientName || 'there'},</h1>
-          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#6E6365] sm:text-lg">
-            {data.senderName ? <span className="font-semibold text-[#A03A58]">{data.senderName}</span> : 'Someone'} has something honest to tell you.
-          </p>
-          {data.mood && MOOD_LABEL[data.mood] && (
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#EBCFD7] bg-white/80 px-4 py-2 text-sm font-medium text-[#7A4355] shadow-sm">
-              <span aria-hidden="true">{MOOD_EMOJI[data.mood]}</span>
-              <span>{MOOD_LABEL[data.mood]}</span>
-            </div>
-          )}
+      {current.id !== 'hero' && (
+        <div className="relative z-20 mx-auto flex w-full max-w-3xl items-center justify-center gap-2 px-6 pt-6">
+          {steps.map((s, i) => (
+            <button key={s.id} type="button" onClick={() => goTo(i)} aria-label={`Go to ${s.label}`} aria-current={i === index ? 'step' : undefined} className="group py-2">
+              <span className={`block h-1.5 rounded-full transition-all duration-300 ${i === index ? 'w-8 bg-[#C81E4C]' : i < index ? 'w-4 bg-[#D97A8A]' : 'w-4 bg-[#E7C9D0] group-hover:bg-[#D97A8A]'}`} />
+            </button>
+          ))}
+        </div>
+      )}
+
+      <AnimatePresence mode="wait">
+        <motion.div key={current.id} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -18 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+          {renderStep()}
         </motion.div>
+      </AnimatePresence>
 
-        {data.whatHappened && (
-          <motion.section initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.6 }} className="mt-12 rounded-3xl border border-[#ECD7DD] bg-white/75 px-6 py-7 shadow-[0_10px_30px_-18px_rgba(120,50,70,0.25)] backdrop-blur-sm sm:px-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#B35A72]">What happened</p>
-            <p className="mt-4 text-base leading-relaxed text-[#4A3A3E] sm:text-lg">{data.whatHappened}</p>
-          </motion.section>
-        )}
-
-        <motion.section initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.6 }} className="mt-8 rounded-3xl border border-[#ECD7DD] bg-[#FFF9FA] px-6 py-8 shadow-[0_10px_30px_-18px_rgba(120,50,70,0.25)] sm:px-10 sm:py-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#B35A72]">From the heart</p>
-          <p className="mt-5 whitespace-pre-line font-serif text-lg leading-9 text-[#3F2F34] sm:text-[1.35rem] sm:leading-10">{data.apologyLetter}</p>
-          <p className="mt-8 text-right font-serif text-xl italic text-[#A03A58]">— {data.senderName || 'Me'}</p>
-        </motion.section>
-
-        {Array.isArray(data.promises) && data.promises.length > 0 && (
-          <motion.section initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.6 }} className="mt-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#B35A72]">Promises going forward</p>
-            <div className="mt-5 grid gap-3">
-              {data.promises.map((p, i) => (
-                <motion.div key={i} initial={{ opacity: 0, x: -12 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.45, delay: i * 0.06 }} className="flex items-start gap-3 rounded-2xl border border-[#ECDADD] bg-white/80 px-4 py-4 shadow-sm">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FBE8ED] text-sm text-[#C81E4C]">🤍</span>
-                  <p className="text-sm leading-relaxed text-[#4A3A3E] sm:text-base">{p}</p>
-                </motion.div>
-              ))}
-            </div>
-          </motion.section>
-        )}
-
-        {photos.length > 0 && (
-          <motion.section initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.6 }} className="mt-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#B35A72]">A memory worth holding on to</p>
-            <div className={`mt-5 grid gap-4 ${photos.length === 1 ? 'grid-cols-1' : photos.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
-              {photos.map((photo, i) => (
-                <motion.button key={i} type="button" onClick={() => setActivePhoto(i)} whileHover={{ y: -4 }} className="group overflow-hidden rounded-2xl border border-[#ECD7DD] bg-white p-2 shadow-[0_10px_24px_-14px_rgba(120,50,70,0.35)]">
-                  <img src={photo.src} alt={photo.filename || `Memory ${i + 1}`} className="aspect-[4/5] w-full rounded-xl object-cover transition duration-500 group-hover:scale-[1.02]" loading="lazy" />
-                </motion.button>
-              ))}
-            </div>
-          </motion.section>
-        )}
-
-        {data.closingLine && (
-          <motion.p initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }} className="mx-auto mt-12 max-w-xl text-center font-serif text-xl italic leading-relaxed text-[#7A4355] sm:text-2xl">
-            “{data.closingLine}”
-          </motion.p>
-        )}
-
-        <p className="mt-14 text-center text-xs tracking-wide text-[#A49397]">Made with love on LittleForever</p>
-      </main>
+      {current.id !== 'hero' && (
+      <div className="sticky bottom-0 z-20 mx-auto flex w-full max-w-2xl items-center justify-between gap-4 border-t border-white/60 bg-[#FAF7F5]/88 px-6 py-4 backdrop-blur-md sm:mb-4 sm:rounded-2xl sm:border sm:shadow-[0_-10px_30px_-20px_rgba(120,50,70,0.35)]">
+        <button type="button" onClick={() => setIndex((i) => Math.max(i - 1, 0))} disabled={index === 0} className="inline-flex items-center gap-2 rounded-xl border border-[#E8DFDC] bg-white/75 px-5 py-3 text-sm font-medium text-[#6E6365] transition-all hover:border-[#E7B8C5] hover:text-[#A61731] disabled:cursor-not-allowed disabled:opacity-40">
+          <span aria-hidden="true">←</span> Back
+        </button>
+        <p className="text-xs font-medium tracking-wide text-[#9A848A]">{index + 1} / {steps.length}</p>
+        <button type="button" onClick={() => { if (isLast) { playClick(); setIndex(0); window.scrollTo(0,0); } else { playClick(); setIndex((i) => Math.min(i + 1, steps.length - 1)); } }} className="inline-flex items-center gap-2 rounded-xl bg-[#C81E4C] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#AE1840]">
+          {isLast ? 'See again' : current.id === 'hero' ? 'Open message' : 'Continue'} <span aria-hidden="true">→</span>
+        </button>
+      </div>
+      )}
 
       <AnimatePresence>
         {activePhoto !== null && photos[activePhoto] && (
-          <motion.div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(30,16,20,0.72)] p-4 backdrop-blur-md sm:p-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setActivePhoto(null)} role="dialog" aria-modal="true">
+          <motion.div className="fixed inset-0 z-[120] flex items-center justify-center bg-[rgba(30,16,20,0.72)] p-4 backdrop-blur-md sm:p-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setActivePhoto(null)} role="dialog" aria-modal="true">
             <motion.div className="relative w-full max-w-[min(90vw,760px)] rounded-sm bg-white p-3 pb-5 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.65)] sm:p-4 sm:pb-7" initial={{ y: 24, scale: 0.96 }} animate={{ y: 0, scale: 1 }} exit={{ y: 16, scale: 0.97, opacity: 0 }} onClick={(e) => e.stopPropagation()}>
               <img src={photos[activePhoto].src} alt={photos[activePhoto].filename || 'Memory'} className="block max-h-[72vh] w-full rounded-[2px] object-contain bg-[#FAF7F7]" />
             </motion.div>
-            <button type="button" onClick={() => setActivePhoto(null)} aria-label="Close" className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-xl font-medium text-[#5A2D3A] shadow-lg">×</button>
+            <button type="button" onClick={() => setActivePhoto(null)} aria-label="Close" className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-xl font-medium text-[#5A2D3A] shadow-lg">x</button>
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  )
+}
+
+function StepShell({ children }) {
+  return (
+    <div className="relative mx-auto flex min-h-[68svh] w-full max-w-3xl items-center justify-center px-5 py-10 sm:px-8 sm:py-14">
+      <div className="w-full">{children}</div>
     </div>
   )
 }
@@ -169,8 +728,9 @@ export default function ApologyGiftView() {
   }
 
   const handleAnimationUnlock = useCallback(() => {
-    playChime()
+    try { playChime() } catch { /* ignore audio errors */ }
     setUnlocked(true)
+    window.scrollTo(0, 0)
     // allow the reveal to paint before removing the overlay
     window.setTimeout(() => setCelebrating(false), 150)
   }, [])
@@ -202,7 +762,7 @@ export default function ApologyGiftView() {
   if (revealedData) {
     return (
       <>
-        {unlocked ? <ApologyReveal data={revealedData} /> : (
+        {(unlocked || celebrating) ? <ApologyReveal data={revealedData} /> : (
           <LockedGate theirName={info?.recipientName} hint={info?.hint} pinLength={pinLength} error={pinError} shake={shake} value={enteredPin} onChange={handleEnteredPinChange} onSubmit={handleUnlock} isLoading={isUnlocking} />
         )}
         <AnimatePresence>

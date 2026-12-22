@@ -39,6 +39,12 @@ const PROMISE_SUGGESTIONS = [
   'I will show you, not just say it',
 ]
 
+const WHAT_HAPPENED_SUGGESTIONS = [
+  'I said something careless and it hurt you, and I keep replaying that moment.',
+  'I let my emotions get the better of me and didn’t listen the way I should have.',
+  'I made a mistake, and I know it made you feel unheard and let down.',
+]
+
 const LETTER_SUGGESTIONS = [
   `I know I hurt you, and I am truly sorry for it. You mean so much to me, and the last thing I ever wanted was to make you feel this way. I have been thinking about what happened, and I understand why it upset you. I can't undo it, but I can promise to do better. I hope you can forgive me when you're ready.`,
   `I'm sorry. Not just because things feel wrong right now, but because I know I let you down. You deserve better than that moment, and I want to be better for you. Thank you for being in my life — I don't take you for granted. Please give me a chance to make it right.`,
@@ -314,6 +320,14 @@ export default function Apology() {
                 <div className="relative">
                   <textarea value={form.whatHappened} onChange={(e) => { playTick(); setForm((p) => ({ ...p, whatHappened: e.target.value.slice(0, 160) })) }} maxLength={160} rows={4} placeholder="e.g. I said something careless and hurt you..." className="w-full resize-none rounded-xl border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 pb-10 text-sm sm:text-base text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white" />
                   <span className="pointer-events-none absolute bottom-3 right-4 text-xs font-medium tabular-nums text-[#8E8583]">{form.whatHappened.length}/160</span>
+                </div>
+                <p className="mt-5 text-sm text-[#6E6365]">Need a starting point? <span className="font-medium text-[#C81E4C]">Tap to use</span></p>
+                <div className="mt-3 flex flex-col gap-3">
+                  {WHAT_HAPPENED_SUGGESTIONS.map((text) => (
+                    <button key={text.slice(0, 30)} type="button" onClick={() => { playPop(); setForm((p) => ({ ...p, whatHappened: text.slice(0, 160) })) }} className="rounded-xl border border-[#E8DFDC] bg-white px-4 py-3 text-left text-sm leading-relaxed text-[#5A4E51] transition-all hover:-translate-y-0.5 hover:border-[#E7B8C5] hover:bg-[#FFF8FA] hover:text-[#A61731]">
+                      {text}
+                    </button>
+                  ))}
                 </div>
                 <p className="mt-4 text-sm text-[#8A7A7E]">This shows up as a small note so they know you understand what went wrong. You can skip it if you'd rather just say sorry.</p>
               </motion.div>
