@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { assetUrl, getApologyGift, unlockApologyGift } from '../api/apology'
 import KeyToHeartUnlock from '../components/KeyToHeartUnlock'
+import BirthdayTransition from '../components/BirthdayTransition'
 import { playChime, playClick, playTick } from '../utils/sfx'
 
 function LockedGate({ theirName, hint, pinLength, error, shake, value, onChange, onSubmit, isLoading }) {
@@ -458,7 +459,7 @@ function LetterStep({ data }) {
           initial={{ opacity: 0, y: 42, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-          className="relative overflow-hidden rounded-[2rem] border border-white/90 px-6 py-9 text-center shadow-[0_38px_95px_-30px_rgba(180,45,85,0.45)] backdrop-blur-xl sm:px-12 sm:py-12"
+          className="relative overflow-hidden rounded-[2rem] border border-white/90 px-4 py-8 text-center shadow-[0_38px_95px_-30px_rgba(180,45,85,0.45)] backdrop-blur-xl sm:px-12 sm:py-12"
           style={{ backgroundImage: 'linear-gradient(165deg, rgba(255,255,255,0.92) 0%, rgba(255,243,246,0.82) 52%, rgba(255,248,238,0.88) 100%)' }}
         >
           <div aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-[1.5rem] border border-[#E9B6C5]/50" />
@@ -474,14 +475,14 @@ function LetterStep({ data }) {
           <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.4, duration: 0.7 }} className="relative mx-auto mt-4 h-[2px] w-20 rounded-full" style={{ background: 'linear-gradient(90deg, transparent, #E86A8A, transparent)' }} />
 
           <div
-            className="relative mt-7 rounded-2xl border border-[#F0DCE1] px-5 py-6 text-left sm:px-8 sm:py-8"
+            className="relative mt-7 rounded-2xl border border-[#F0DCE1] px-3 py-5 text-left sm:px-8 sm:py-8"
             style={{
-              backgroundImage: 'repeating-linear-gradient(180deg, rgba(255,255,255,0) 0px, rgba(255,255,255,0) 39px, rgba(232,160,181,0.22) 40px), linear-gradient(160deg, rgba(255,253,251,0.95), rgba(255,246,248,0.85))',
-              backgroundPosition: '0 8px, 0 0',
+              backgroundImage: 'repeating-linear-gradient(180deg, rgba(255,255,255,0) 0px, rgba(255,255,255,0) 33px, rgba(232,160,181,0.22) 34px), linear-gradient(160deg, rgba(255,253,251,0.95), rgba(255,246,248,0.85))',
+              backgroundPosition: '0 6px, 0 0',
             }}
           >
             <p
-              className="min-h-[3rem] whitespace-pre-wrap text-lg leading-10 text-[#3F2F34] sm:text-[1.35rem] sm:leading-[2.75rem]"
+              className="min-h-[3rem] whitespace-pre-wrap text-[17px] leading-[2rem] text-[#3F2F34] sm:text-[1.35rem] sm:leading-[2.75rem]"
               style={{ fontFamily: "'Shantell Sans', 'Great Vibes', cursive", letterSpacing: '0.01em' }}
             >
               {fullText.slice(0, visibleCount)}
@@ -995,7 +996,8 @@ export default function ApologyGiftView() {
   const [shake, setShake] = useState(false)
   const [isUnlocking, setIsUnlocking] = useState(false)
   const [revealedData, setRevealedData] = useState(null)
-  const [celebrating, setCelebrating] = useState(false)
+  const [showHeartAnim, setShowHeartAnim] = useState(false)
+  const [showKeyAnim, setShowKeyAnim] = useState(false)
   const [unlocked, setUnlocked] = useState(false)
 
   const info = lookup.slug === slug ? lookup.info : null
@@ -1027,8 +1029,9 @@ export default function ApologyGiftView() {
       const gift = await unlockApologyGift(slug, enteredPin)
       try { playChime() } catch { /* ignore audio errors */ }
       setRevealedData(gift)
-      setCelebrating(true)
+      setShowHeartAnim(true)
     } catch (err) {
+      try { playTick() } catch { /* ignore audio errors */ }
       setPinError(err?.message || 'Incorrect pass. Please try again.')
       setShake(true); window.setTimeout(() => setShake(false), 500)
     } finally {
@@ -1036,12 +1039,16 @@ export default function ApologyGiftView() {
     }
   }
 
+  const handleHeartAnimComplete = useCallback(() => {
+    setShowHeartAnim(false)
+    setShowKeyAnim(true)
+  }, [])
+
   const handleAnimationUnlock = useCallback(() => {
     try { playChime() } catch { /* ignore audio errors */ }
     setUnlocked(true)
     window.scrollTo(0, 0)
-    // allow the reveal to paint before removing the overlay
-    window.setTimeout(() => setCelebrating(false), 150)
+    setShowKeyAnim(false)
   }, [])
 
   if (isLoading) {
@@ -1072,13 +1079,21 @@ export default function ApologyGiftView() {
     return (
       <>
         {unlocked ? (
-          <ApologyReveal data={revealedData} autoStart={true} />
+          <ApologyReveal data={revealedData} autoStart={!showHeartAnim && !showKeyAnim} />
         ) : (
           <LockedGate theirName={info?.recipientName} hint={info?.hint} pinLength={pinLength} error={pinError} shake={shake} value={enteredPin} onChange={handleEnteredPinChange} onSubmit={handleUnlock} isLoading={isUnlocking} />
         )}
         <AnimatePresence>
-          {celebrating && <KeyToHeartUnlock key="apology-key-unlock" onUnlock={handleAnimationUnlock} />}
+          {showHeartAnim && (
+            <BirthdayTransition
+              key="apology-heart-transition"
+              label="Preparing your apology message"
+              onNavigate={() => {}}
+              onComplete={handleHeartAnimComplete}
+            />
+          )}
         </AnimatePresence>
+        {showKeyAnim && <KeyToHeartUnlock key="apology-key-unlock" onUnlock={handleAnimationUnlock} />}
       </>
     )
   }
