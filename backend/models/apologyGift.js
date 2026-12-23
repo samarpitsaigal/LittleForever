@@ -66,8 +66,8 @@ const apologyGiftSchema = new mongoose.Schema(
     photos: {
       type: [photoSchema],
       validate: {
-        validator: (arr) => !arr || arr.length <= 3,
-        message: 'You can add at most 3 photos',
+        validator: (arr) => !arr || arr.length <= 8,
+        message: 'You can add at most 8 photos',
       },
       default: [],
     },

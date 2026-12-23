@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { assetUrl, getApologyGift, unlockApologyGift } from '../api/apology'
@@ -524,7 +524,7 @@ function ApologyReveal({ data, autoStart = true }) {
     { id: 'letter', label: 'From the heart' },
     ...(Array.isArray(data.promises) && data.promises.length > 0 ? [{ id: 'promises', label: 'Promises' }] : []),
     ...(photos.length > 0 ? [{ id: 'photos', label: 'Memories' }] : []),
-    ...(data.closingLine ? [{ id: 'closing', label: 'Closing' }] : []),
+    { id: 'video', label: 'A little note' },
   ]
   const [index, setIndex] = useState(0)
   const current = steps[index] || steps[0]
@@ -555,9 +555,9 @@ function ApologyReveal({ data, autoStart = true }) {
     return () => window.clearTimeout(timer)
   }, [autoStart, current.id])
 
-  // Keep the hero image fixed to the viewport (no scrolling on step 1).
+  // Keep hero/video steps fixed to the viewport (no scrolling).
   useEffect(() => {
-    if (current.id !== 'hero') return undefined
+    if (current.id !== 'hero' && current.id !== 'video') return undefined
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = prev }
@@ -574,47 +574,66 @@ function ApologyReveal({ data, autoStart = true }) {
       case 'letter':
         return <LetterStep data={data} />
       case 'promises':
-        return (
-          <StepShell>
-            <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#B35A72] text-center">Promises going forward</p>
-              <div className="mt-5 grid gap-3">
-                {data.promises.map((p, i) => (
-                  <motion.div key={i} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.45, delay: i * 0.06 }} className="flex items-start gap-3 rounded-2xl border border-[#ECDADD] bg-white/85 px-4 py-4 shadow-sm">
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FBE8ED] text-sm text-[#C81E4C]">♥</span>
-                    <p className="text-sm leading-relaxed text-[#4A3A3E] sm:text-base">{p}</p>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.section>
-          </StepShell>
-        )
+        return <PromisesReveal promises={data.promises} />
       case 'photos':
+        return <MemoryPhotosStep photos={photos} onOpenPhoto={setActivePhoto} />
+      case 'video':
         return (
-          <StepShell>
-            <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#B35A72] text-center">A memory worth holding on to</p>
-              <div className={`mt-5 grid gap-4 ${photos.length === 1 ? 'grid-cols-1' : photos.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
-                {photos.map((photo, i) => (
-                  <motion.button key={i} type="button" onClick={() => setActivePhoto(i)} whileHover={{ y: -4 }} className="group overflow-hidden rounded-2xl border border-[#ECD7DD] bg-white p-2 shadow-[0_10px_24px_-14px_rgba(120,50,70,0.35)]">
-                    <img src={photo.src} alt={photo.filename || `Memory ${i + 1}`} className="aspect-[4/5] w-full rounded-xl object-cover transition duration-500 group-hover:scale-[1.02]" loading="lazy" />
-                  </motion.button>
-                ))}
-              </div>
+          <div className="relative mx-auto flex min-h-[calc(100svh-150px)] w-full max-w-6xl items-center justify-center overflow-hidden px-4 pb-28 pt-2 sm:px-8">
+            <div className="pointer-events-none absolute inset-0 hidden md:block" aria-hidden="true">
+              {[
+                { left: '6%', top: '16%', size: 22, d: 6.5, delay: 0 },
+                { left: '12%', top: '62%', size: 16, d: 7.2, delay: 0.6 },
+                { left: '20%', top: '34%', size: 12, d: 5.8, delay: 1.1 },
+                { left: '78%', top: '18%', size: 20, d: 6.8, delay: 0.3 },
+                { left: '86%', top: '58%', size: 14, d: 7.6, delay: 1.0 },
+                { left: '72%', top: '38%', size: 11, d: 5.6, delay: 1.5 },
+              ].map((f, i) => (
+                <motion.span
+                  key={i}
+                  className="absolute text-[#E7A9B8]"
+                  style={{ left: f.left, top: f.top, fontSize: f.size }}
+                  animate={{ y: [0, -14, 0, 10, 0], x: [0, 6, 0, -6, 0], opacity: [0.25, 0.7, 0.35, 0.65, 0.25], rotate: [0, 10, 0, -10, 0] }}
+                  transition={{ duration: f.d, repeat: Infinity, ease: 'easeInOut', delay: f.delay }}
+                >
+                  ✦
+                </motion.span>
+              ))}
+
+              <motion.div className="absolute left-[3%] top-[18%] hidden lg:block" animate={{ y: [0, -10, 0], rotate: [-4, 2, -4] }} transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}>
+                <div className="w-[150px] rounded-2xl border border-[#ECD7DD] bg-white/80 p-2 shadow-[0_14px_30px_-18px_rgba(70,35,45,0.35)] backdrop-blur-sm">
+                  <img src="/appology/apo/sorry1.jpeg" alt="" className="aspect-[4/5] w-full rounded-xl object-cover opacity-90" />
+                </div>
+              </motion.div>
+              <motion.div className="absolute right-[3%] top-[20%] hidden lg:block" animate={{ y: [0, 10, 0], rotate: [4, -2, 4] }} transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}>
+                <div className="w-[150px] rounded-2xl border border-[#ECD7DD] bg-white/80 p-2 shadow-[0_14px_30px_-18px_rgba(70,35,45,0.35)] backdrop-blur-sm">
+                  <img src="/appology/apo/sorry2.jpeg" alt="" className="aspect-[4/5] w-full rounded-xl object-cover opacity-90" />
+                </div>
+              </motion.div>
+
+              <motion.div className="absolute left-[8%] bottom-[18%] h-28 w-28 rounded-full bg-[#F7DDE5]/50 blur-2xl" animate={{ scale: [1, 1.2, 1], opacity: [0.35, 0.7, 0.35] }} transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }} />
+              <motion.div className="absolute right-[8%] bottom-[16%] h-32 w-32 rounded-full bg-[#FBE8D8]/55 blur-2xl" animate={{ scale: [1, 1.18, 1], opacity: [0.35, 0.7, 0.35] }} transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }} />
+            </div>
+
+            <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="relative z-10 text-center">
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#B35A72]">A little something for you</p>
+              <motion.div
+                initial={{ opacity: 0, y: 18, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.7, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+                className="mx-auto mt-5 w-full max-w-[340px] overflow-hidden rounded-[1.75rem] border border-[#ECD7DD] bg-white p-2 shadow-[0_18px_45px_-20px_rgba(70,35,45,0.35)] sm:max-w-[420px]"
+              >
+                <video
+                  className="aspect-[9/16] max-h-[66svh] w-full rounded-[1.25rem] bg-[#F7F1F2] object-cover"
+                  src="/appology/apo/sorry_video.mp4"
+                  controls
+                  playsInline
+                  preload="metadata"
+                />
+              </motion.div>
+              <p className="mt-3 text-sm text-[#8A6A72]">Press play when you're ready.</p>
             </motion.section>
-          </StepShell>
-        )
-      case 'closing':
-        return (
-          <StepShell>
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="text-center">
-              <p className="mx-auto max-w-xl font-serif text-2xl italic leading-relaxed text-[#7A4355] sm:text-3xl">
-                "{data.closingLine}"
-              </p>
-              <p className="mt-10 text-sm font-medium text-[#A03A58]">— {data.senderName || 'Me'}</p>
-              <p className="mt-14 text-xs tracking-wide text-[#A49397]">Made with love on LittleForever</p>
-            </motion.div>
-          </StepShell>
+          </div>
         )
       default:
         return null
@@ -622,7 +641,7 @@ function ApologyReveal({ data, autoStart = true }) {
   }
 
   return (
-    <div className={`relative w-full bg-gradient-to-b from-[#F9EEF0] via-[#FAF7F5] to-[#F6ECE8] ${current.id === 'hero' ? 'h-[100svh] overflow-hidden' : 'min-h-[100svh] overflow-x-hidden'}`}>
+    <div className={`relative w-full bg-gradient-to-b from-[#F9EEF0] via-[#FAF7F5] to-[#F6ECE8] ${(current.id === 'hero' || current.id === 'video') ? 'h-[100svh] overflow-hidden' : 'min-h-[100svh] overflow-x-hidden'}`}>
       <div className="pointer-events-none absolute -left-24 top-16 h-72 w-72 rounded-full bg-[#F3C9D4]/40 blur-3xl" />
       <div className="pointer-events-none absolute -right-20 top-[35%] h-72 w-72 rounded-full bg-[#F7DCC8]/35 blur-3xl" />
 
@@ -668,14 +687,304 @@ function ApologyReveal({ data, autoStart = true }) {
   )
 }
 
-function StepShell({ children }) {
+const APOLOGY_INTRO_PHOTOS = [
+  { src: '/appology/apo/sorry.jpeg', alt: 'Sorry card' },
+  { src: '/appology/apo/sorry1.jpeg', alt: 'Sorry note 1' },
+  { src: '/appology/apo/sorry2.jpeg', alt: 'Sorry note 2' },
+  { src: '/appology/apo/sorry3.jpeg', alt: 'Sorry note 3' },
+]
+
+function MemoryPhotosStep({ photos, onOpenPhoto }) {
+  const [deck, setDeck] = useState(() => APOLOGY_INTRO_PHOTOS.map((p, i) => ({ ...p, id: `intro-${i}` })))
+  const [leaving, setLeaving] = useState(null)
+  const [showUserPhotos, setShowUserPhotos] = useState(false)
+
+  const swipeAway = (dir = 1) => {
+    if (leaving || deck.length === 0) return
+    const top = deck[0]
+    setLeaving({ ...top, dir })
+    setDeck((prev) => prev.slice(1))
+  }
+
+  useEffect(() => {
+    if (deck.length === 0 && !leaving) {
+      const t = window.setTimeout(() => setShowUserPhotos(true), 180)
+      return () => window.clearTimeout(t)
+    }
+    return undefined
+  }, [deck.length, leaving])
+
+  const handleDragEnd = (_, info) => {
+    if (Math.abs(info.offset.x) > 90 || Math.abs(info.velocity.x) > 500) {
+      swipeAway(info.offset.x < 0 ? -1 : 1)
+    }
+  }
+
   return (
-    <div className="relative mx-auto flex min-h-[68svh] w-full max-w-3xl items-center justify-center px-5 pb-28 pt-10 sm:px-8 sm:pt-14">
+    <StepShell>
+      <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+        <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#B35A72] text-center">A memory worth holding on to</p>
+
+        <AnimatePresence mode="wait">
+          {!showUserPhotos ? (
+            <motion.div key="intro-deck" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.45 }} className="mt-6">
+              <p className="text-center text-sm text-[#8A6A72]">Swipe the cards aside</p>
+              <div className="relative mx-auto mt-5 h-[420px] w-full max-w-[300px] sm:h-[500px] sm:max-w-[340px]">
+                {deck.length === 0 && !leaving && (
+                  <div className="absolute inset-0 flex items-center justify-center rounded-3xl border border-dashed border-[#E7C9D0] bg-white/40 text-sm text-[#A0898D]">
+                    Opening memories...
+                  </div>
+                )}
+
+                {deck.slice(0, 4).map((card, index) => {
+                  const isTop = index === 0
+                  const rotate = index === 0 ? 0 : index === 1 ? 6 : index === 2 ? -5 : 3
+                  const y = index * 8
+                  const scale = 1 - index * 0.03
+                  return (
+                    <motion.div
+                      key={card.id}
+                      className={`absolute inset-0 rounded-[1.75rem] border border-white/90 bg-white p-2.5 shadow-[0_18px_45px_-20px_rgba(70,35,45,0.45)] ${isTop ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                      style={{ zIndex: 20 - index, transformOrigin: 'bottom center' }}
+                      initial={{ opacity: 0, scale: 0.9, y: 24 }}
+                      animate={{ opacity: 1, y, scale, rotate, x: 0 }}
+                      transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+                      drag={isTop ? 'x' : false}
+                      dragConstraints={{ left: 0, right: 0 }}
+                      dragElastic={0.7}
+                      onDragEnd={isTop ? handleDragEnd : undefined}
+                      onClick={isTop ? () => swipeAway(1) : undefined}
+                    >
+                      <img src={card.src} alt={card.alt} className="h-full w-full rounded-[1.25rem] object-cover pointer-events-none select-none" draggable={false} />
+                      {isTop && (
+                        <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
+                          <span className="rounded-full bg-black/35 px-3 py-1 text-[10px] font-medium tracking-wide text-white backdrop-blur-sm">Swipe or tap</span>
+                        </div>
+                      )}
+                    </motion.div>
+                  )
+                }).reverse()}
+
+                <AnimatePresence>
+                  {leaving && (
+                    <motion.div
+                      key={`leaving-${leaving.id}`}
+                      className="absolute inset-0 rounded-[1.75rem] border border-white/90 bg-white p-2.5 shadow-[0_18px_45px_-20px_rgba(70,35,45,0.45)]"
+                      style={{ zIndex: 40, transformOrigin: 'bottom center' }}
+                      initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+                      animate={{ x: leaving.dir * 420, y: 40, rotate: leaving.dir * 18, opacity: 0.2 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                      onAnimationComplete={() => setLeaving(null)}
+                    >
+                      <img src={leaving.src} alt={leaving.alt} className="h-full w-full rounded-[1.25rem] object-cover pointer-events-none select-none" draggable={false} />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+              <p className="mt-4 text-center text-xs font-medium tracking-wide text-[#A49397]">{Math.max(0, deck.length)} card{deck.length === 1 ? '' : 's'} left</p>
+            </motion.div>
+          ) : (
+            <motion.div key="user-photos" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }} className="mt-6">
+              {photos.length > 0 ? (
+                <div className={`grid grid-cols-2 gap-3 px-1 sm:gap-6 sm:px-3 md:grid-cols-3 lg:gap-8 xl:grid-cols-4 ${photos.length === 1 ? 'mx-auto max-w-[300px] grid-cols-1 sm:max-w-[620px]' : 'mx-auto w-full max-w-[104rem]'}`}>
+                  {photos.map((photo, i) => {
+                    const tilt = [-6, 5, -4, 7, -5, 4, -7, 6][i % 8]
+                    const drift = 10 + (i % 3) * 4
+                    const lift = 6 + (i % 2) * 4
+                    const dur = 4.8 + (i % 4) * 0.7
+                    return (
+                      <motion.button
+                        key={i}
+                        type="button"
+                        onClick={() => onOpenPhoto(i)}
+                        initial={{ opacity: 0, y: 24, scale: 0.96, rotate: tilt }}
+                        animate={{
+                          opacity: 1,
+                          y: [0, -lift, 0, lift * 0.5, 0],
+                          x: [0, drift, 0, -drift, 0],
+                          rotate: [tilt, tilt + 1.8, tilt, tilt - 1.8, tilt],
+                          scale: 1,
+                        }}
+                        transition={{
+                          opacity: { duration: 0.45, delay: i * 0.06 },
+                          scale: { duration: 0.45, delay: i * 0.06 },
+                          y: { duration: dur, repeat: Infinity, ease: 'easeInOut', delay: i * 0.2 },
+                          x: { duration: dur + 0.6, repeat: Infinity, ease: 'easeInOut', delay: i * 0.2 },
+                          rotate: { duration: dur + 0.3, repeat: Infinity, ease: 'easeInOut', delay: i * 0.2 },
+                        }}
+                        whileHover={{ y: -10, scale: 1.04, rotate: 0, zIndex: 20 }}
+                        className="group relative mx-auto w-full rounded-2xl border border-[#ECD7DD] bg-white p-2 shadow-[0_14px_30px_-14px_rgba(120,50,70,0.38)] sm:p-3"
+                        style={{ zIndex: i + 1 }}
+                      >
+                        <div className="overflow-hidden rounded-xl">
+                          <img src={photo.src} alt={photo.filename || `Memory ${i + 1}`} className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-[1.03] sm:aspect-[4/5] lg:aspect-[3/4]" loading="lazy" />
+                        </div>
+                      </motion.button>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-[#E7C9D0] bg-white/60 px-6 py-10 text-center text-sm text-[#8A6A72]">
+                  No photos were added, but the feeling still matters.
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.section>
+    </StepShell>
+  )
+}
+
+function StepShell({ children, wide = false }) {
+  return (
+    <div className={`relative mx-auto flex min-h-[68svh] w-full ${wide ? 'max-w-5xl' : 'max-w-3xl'} items-center justify-center px-5 pb-28 pt-10 sm:px-8 sm:pt-14`}>
       <div className="w-full">{children}</div>
     </div>
   )
 }
 
+function PromiseSealIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+      <path d="M12 21s-6.716-4.35-9.193-8.72C1.02 9.13 2.11 5.95 4.64 4.2A5.4 5.4 0 0 1 12 5.24 5.4 5.4 0 0 1 19.36 4.2c2.53 1.75 3.62 4.93 1.833 8.08C18.716 16.65 12 21 12 21Z" fill="currentColor" />
+    </svg>
+  )
+}
+
+const PROMISE_CARD_THEMES = [
+  { bg: '#FFFCFC', accent: '#D45F79', border: '#ECD7DC', tint: '#FBF1F3' },
+  { bg: '#FFFCFA', accent: '#C97A62', border: '#EFE0D9', tint: '#FAF4F1' },
+  { bg: '#FCFAFC', accent: '#AE6F8C', border: '#EAE0E6', tint: '#F7F2F5' },
+  { bg: '#FAFAFD', accent: '#8572B5', border: '#E4E0EE', tint: '#F4F2F9' },
+  { bg: '#FFFBFB', accent: '#C96476', border: '#F0DFE2', tint: '#FBF1F2' },
+]
+
+function PromisesReveal({ promises }) {
+  const [revealed, setRevealed] = useState(() => promises.map(() => false))
+  const [bursting, setBursting] = useState(() => promises.map(() => false))
+
+  const reveal = (i) => {
+    if (revealed[i] || bursting[i]) return
+    setBursting((prev) => prev.map((v, idx) => (idx === i ? true : v)))
+    window.setTimeout(() => {
+      setRevealed((prev) => prev.map((v, idx) => (idx === i ? true : v)))
+      setBursting((prev) => prev.map((v, idx) => (idx === i ? false : v)))
+    }, 520)
+  }
+
+  const revealedCount = revealed.filter(Boolean).length
+
+  return (
+    <StepShell wide>
+      <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+        <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#B35A72] text-center">Promises going forward</p>
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="mt-3 text-center text-sm text-[#8A6A72]">
+          Tap each seal to open a promise.
+        </motion.p>
+
+        <div className="mt-7 grid gap-4 text-left sm:grid-cols-2 sm:gap-5 lg:gap-6">
+          {promises.map((promise, i) => {
+            const isOpen = revealed[i]
+            const isBursting = bursting[i]
+            const theme = PROMISE_CARD_THEMES[i % PROMISE_CARD_THEMES.length]
+            const pieces = Array.from({ length: 10 }).map((_, k) => {
+              const angle = (k / 10) * Math.PI * 2
+              const dist = 28 + (k % 3) * 10
+              return { id: k, x: Math.cos(angle) * dist, y: Math.sin(angle) * dist - 8, rotate: (k % 2 === 0 ? 1 : -1) * (60 + k * 20), size: 8 + (k % 3) * 4 }
+            })
+
+            return (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: i * 0.06 }}
+                className="relative"
+              >
+                <AnimatePresence mode="wait">
+                  {!isOpen ? (
+                    <motion.button
+                      key="sealed"
+                      type="button"
+                      onClick={() => reveal(i)}
+                      className="group relative flex min-h-[132px] w-full items-center justify-center overflow-visible rounded-2xl border border-b-[4px] px-6 py-4 text-center shadow-[0_10px_26px_-16px_rgba(70,35,45,0.22)] outline-none transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_34px_-16px_rgba(70,35,45,0.28)] sm:px-7 sm:py-5"
+                      style={{ backgroundColor: theme.bg, borderColor: `${theme.accent}28`, borderBottomColor: `${theme.accent}85` }}
+                      initial={{ opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.92, y: -8 }}
+                      whileTap={{ scale: 0.985 }}
+                      aria-label={`Reveal promise ${i + 1}`}
+                    >
+                      <div className="pointer-events-none absolute inset-x-10 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${theme.accent}40, transparent)` }} />
+                      <div className="relative z-10 flex flex-col items-center">
+                        <motion.div
+                          className="relative flex h-14 w-14 items-center justify-center"
+                          animate={isBursting ? { scale: [1, 1.28, 0.8], rotate: [0, -10, 10, 0] } : { scale: [1, 1.05, 1] }}
+                          transition={isBursting ? { duration: 0.35 } : { duration: 2.2, repeat: Infinity, ease: 'easeInOut', delay: i * 0.15 }}
+                        >
+                          <span className="flex h-14 w-14 items-center justify-center rounded-full border" style={{ backgroundColor: theme.tint, borderColor: `${theme.accent}30`, color: theme.accent }}>
+                            <PromiseSealIcon className="h-7 w-7" />
+                          </span>
+                          <span className="absolute mt-6 text-[10px] font-bold tracking-wider" style={{ color: theme.accent }}>{i + 1}</span>
+                          {isBursting && (
+                            <div className="pointer-events-none absolute left-1/2 top-1/2 z-20">
+                              {pieces.map((piece) => (
+                                <motion.span
+                                  key={piece.id}
+                                  className="absolute"
+                                  style={{ width: piece.size, height: piece.size, marginLeft: -piece.size / 2, marginTop: -piece.size / 2, color: theme.accent }}
+                                  initial={{ x: 0, y: 0, opacity: 1, scale: 0.9, rotate: 0 }}
+                                  animate={{ x: piece.x, y: piece.y, opacity: 0, scale: 0.35, rotate: piece.rotate }}
+                                  transition={{ duration: 0.7, ease: 'easeOut' }}
+                                >
+                                  <PromiseSealIcon className="h-full w-full" />
+                                </motion.span>
+                              ))}
+                            </div>
+                          )}
+                        </motion.div>
+                        <span className="mt-3 block text-[10px] font-semibold uppercase tracking-[0.24em]" style={{ color: theme.accent }}>
+                          {isBursting ? 'Opening...' : `Promise ${String(i + 1).padStart(2, '0')}`}
+                        </span>
+                        <p className="mt-1 text-xs text-[#9A848A]">Tap to reveal</p>
+                      </div>
+                    </motion.button>
+                  ) : (
+                    <motion.div
+                      key="open"
+                      initial={{ opacity: 0, y: 16, scale: 0.97, filter: 'blur(6px)' }}
+                      animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+                      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                      className="group relative flex min-h-[132px] w-full items-start gap-4 overflow-hidden rounded-2xl border border-b-[4px] px-6 py-4 shadow-[0_10px_26px_-16px_rgba(70,35,45,0.2)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_34px_-16px_rgba(70,35,45,0.26)] sm:px-7 sm:py-5"
+                      style={{ backgroundColor: theme.bg, borderColor: `${theme.accent}28`, borderBottomColor: `${theme.accent}85` }}
+                    >
+                      <span className="absolute left-0 top-4 bottom-4 w-1 rounded-full" style={{ backgroundColor: `${theme.accent}CC` }} aria-hidden="true" />
+                      <span className="relative z-10 mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border" style={{ backgroundColor: theme.tint, borderColor: `${theme.accent}2A`, color: theme.accent }} aria-hidden="true">
+                        <PromiseSealIcon className="h-[18px] w-[18px]" />
+                      </span>
+                      <div className="relative z-10 min-w-0">
+                        <span className="block text-[10px] font-semibold uppercase tracking-[0.24em]" style={{ color: theme.accent }}>
+                          Promise {String(i + 1).padStart(2, '0')}
+                        </span>
+                        <p className="mt-2 text-[15px] leading-7 text-[#4A3A3E] sm:text-base">{promise}</p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            )
+          })}
+        </div>
+
+        <p className="mt-5 text-center text-xs font-medium tracking-wide text-[#A49397]">
+          {revealedCount === promises.length ? 'All promises revealed' : `${revealedCount}/${promises.length} promises revealed`}
+        </p>
+      </motion.section>
+    </StepShell>
+  )
+}
 export default function ApologyGiftView() {
   const { slug } = useParams()
   const navigate = useNavigate()

@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { createApologyGift, uploadApologyPhotos } from '../api/apology'
@@ -86,7 +86,7 @@ export default function Apology() {
     const f = initialDraft?.form || {}
     const promises = Array.isArray(f.promises) && f.promises.length
       ? f.promises.slice(0, 5).map((p) => String(p ?? '').slice(0, 100))
-      : ['', '', '']
+      : ['', '', '', '', '']
     return {
       recipientName: String(f.recipientName ?? ''),
       senderName: String(f.senderName ?? ''),
@@ -158,11 +158,11 @@ export default function Apology() {
     const files = Array.from(e.target.files || [])
     if (!files.length) return
     const next = []
-    for (const file of files.slice(0, 3 - photos.length)) {
+    for (const file of files.slice(0, 8 - photos.length)) {
       const url = await fileToDataUrl(file)
       next.push({ id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`, name: file.name, url, file })
     }
-    setPhotos((prev) => [...prev, ...next].slice(0, 3))
+    setPhotos((prev) => [...prev, ...next].slice(0, 8))
     if (next.length) playPop()
     e.target.value = ''
   }
@@ -388,8 +388,8 @@ export default function Apology() {
                     <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>
                   </span>
                   <span className="text-sm font-semibold text-[#1E1E1E]">Click to add photos</span>
-                  <span className="text-xs text-[#8E8583]">{photos.length}/3 added · PNG or JPG</span>
-                  <input id="apology-photos" type="file" accept="image/*" multiple onChange={onPhotos} disabled={photos.length >= 3} className="sr-only" />
+                  <span className="text-xs text-[#8E8583]">{photos.length}/8 added  PNG or JPG</span>
+                  <input id="apology-photos" type="file" accept="image/*" multiple onChange={onPhotos} disabled={photos.length >= 8} className="sr-only" />
                 </label>
                 {photos.length > 0 && (
                   <div className="mt-5 grid grid-cols-3 gap-3">

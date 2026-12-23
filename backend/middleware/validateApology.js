@@ -1,4 +1,4 @@
-﻿const MAX_PHOTOS = 3
+﻿const MAX_PHOTOS = 8
 const MAX_PROMISES = 5
 const MAX_PROMISE_LEN = 100
 const MAX_LETTER_LEN = 2000
