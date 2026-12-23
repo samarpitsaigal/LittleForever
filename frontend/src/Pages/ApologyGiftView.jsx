@@ -786,7 +786,7 @@ function MemoryPhotosStep({ photos, onOpenPhoto }) {
               <p className="mt-4 text-center text-xs font-medium tracking-wide text-[#A49397]">{Math.max(0, deck.length)} card{deck.length === 1 ? '' : 's'} left</p>
             </motion.div>
           ) : (
-            <motion.div key="user-photos" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }} className="mt-6">
+            <motion.div key="user-photos" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }} className="mt-4 w-full overflow-hidden">
               {photos.length > 0 ? (
                 <div className={`grid grid-cols-2 gap-3 px-1 sm:gap-6 sm:px-3 md:grid-cols-3 lg:gap-8 xl:grid-cols-4 ${photos.length === 1 ? 'mx-auto max-w-[300px] grid-cols-1 sm:max-w-[620px]' : 'mx-auto w-full max-w-[104rem]'}`}>
                   {photos.map((photo, i) => {
@@ -1039,9 +1039,12 @@ export default function ApologyGiftView() {
     }
   }
 
+  const handleHeartAnimNavigate = useCallback(() => {
+    setShowKeyAnim(true)
+  }, [])
+
   const handleHeartAnimComplete = useCallback(() => {
     setShowHeartAnim(false)
-    setShowKeyAnim(true)
   }, [])
 
   const handleAnimationUnlock = useCallback(() => {
@@ -1080,6 +1083,8 @@ export default function ApologyGiftView() {
       <>
         {unlocked ? (
           <ApologyReveal data={revealedData} autoStart={!showHeartAnim && !showKeyAnim} />
+        ) : showKeyAnim ? (
+          <div className="min-h-screen w-full bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5]" />
         ) : (
           <LockedGate theirName={info?.recipientName} hint={info?.hint} pinLength={pinLength} error={pinError} shake={shake} value={enteredPin} onChange={handleEnteredPinChange} onSubmit={handleUnlock} isLoading={isUnlocking} />
         )}
@@ -1088,7 +1093,7 @@ export default function ApologyGiftView() {
             <BirthdayTransition
               key="apology-heart-transition"
               label="Preparing your apology message"
-              onNavigate={() => {}}
+              onNavigate={handleHeartAnimNavigate}
               onComplete={handleHeartAnimComplete}
             />
           )}
