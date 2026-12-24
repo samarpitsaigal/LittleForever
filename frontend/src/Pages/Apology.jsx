@@ -129,9 +129,7 @@ export default function Apology() {
   useEffect(() => {
     if (previousStepRef.current === step) return
     previousStepRef.current = step
-    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
-      formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
+    formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [step])
 
   const navigationGuard = useNavigationGuard()
@@ -314,7 +312,7 @@ export default function Apology() {
       </aside>
 
       <main className="lg:col-span-7 flex flex-col justify-between px-8 pb-6 pt-6 sm:px-16 sm:pt-8 lg:py-12 bg-[#FAF7F5]">
-        <div ref={formTopRef} className="max-w-2xl w-full scroll-mt-20 pt-2 lg:scroll-mt-4">
+        <div ref={formTopRef} className="max-w-2xl w-full scroll-mt-20 pt-2 lg:scroll-mt-24">
           <AnimatePresence mode="wait" initial={false}>
             {step === 1 && (
               <motion.div key="s1" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35 }} className="max-w-lg space-y-6">

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { createAnniversaryGift, uploadAnniversaryPhotos, uploadAnniversaryVoice } from '../api/anniversary'
 import { playChime, playClick, playPop, playTick } from '../utils/sfx'
 import { useNavigationGuard } from '../components/navigationGuardContext'
+import SealLoader from '../components/SealLoader'
 import { warmBackend } from '../utils/apiWarmup'
 
 const SPARKS = Array.from({ length: 14 }).map((_, i) => ({
@@ -322,6 +323,17 @@ export default function Anniversary() {
   )
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [sealOpen, setSealOpen] = useState(false)
+  const [sealProgress, setSealProgress] = useState(0)
+  const [sealDone, setSealDone] = useState(false)
+  const sealTimersRef = useRef([])
+
+  useEffect(() => () => {
+    sealTimersRef.current.forEach((id) => {
+      window.clearTimeout(id)
+      window.clearInterval(id)
+    })
+  }, [])
 
   // Wake a sleeping API while the visitor fills in the gift, so locking is instant.
   useEffect(() => { warmBackend() }, [])
@@ -335,16 +347,13 @@ export default function Anniversary() {
     } catch { /* ignore storage errors */ }
   }, [step, form, pinLength, pinHint, draftKey])
 
-  // On small screens the form and the sticky actions share one scrolling column.
-  // Bring the new step's fields back into view whenever the step changes.
+  // Bring the new step's fields back into view whenever the step changes (all screen sizes).
   const formTopRef = useRef(null)
   const previousStepRef = useRef(step)
   useEffect(() => {
     if (previousStepRef.current === step) return
     previousStepRef.current = step
-    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
-      formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
+    formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [step])
 
   // Voice note state
@@ -685,6 +694,14 @@ export default function Anniversary() {
   const lockGift = async () => {
     setIsSaving(true)
     setSaveError('')
+    setSealDone(false)
+    setSealProgress(4)
+    setSealOpen(true)
+    const progressTimer = window.setInterval(() => {
+      setSealProgress((prev) => (prev < 88 ? Math.min(88, prev + 3) : prev))
+    }, 140)
+    sealTimersRef.current.push(progressTimer)
+
     try {
       let voiceFile = null
       let voiceMime = ''
@@ -738,12 +755,22 @@ export default function Anniversary() {
         pinHint,
       })
 
+      window.clearInterval(progressTimer)
+      setSealProgress(100)
+      setSealDone(true)
       try { localStorage.removeItem(draftKey) } catch { /* ignore */ }
-      navigate(`/anniversary/gift/${gift.slug}`, { state: { owner: true } })
+      playChime()
+      const navTimer = window.setTimeout(() => {
+        navigate(`/anniversary/gift/${gift.slug}`, { state: { owner: true } })
+      }, 1100)
+      sealTimersRef.current.push(navTimer)
     } catch (err) {
-      setSaveError(err.message || 'Could not lock the gift. Please try again.')
-    } finally {
+      window.clearInterval(progressTimer)
+      setSealOpen(false)
+      setSealDone(false)
+      setSealProgress(0)
       setIsSaving(false)
+      setSaveError(err.message || 'Could not lock the gift. Please try again.')
     }
   }
 
@@ -757,7 +784,6 @@ export default function Anniversary() {
     setStep((p) => Math.min(7, p + 1))
   }
 
-  const goStep = (n) => { playClick(); setStep(n) }
   const next = handleNext
   const back = () => { playClick(); setStep((p) => Math.max(1, p - 1)) }
 
@@ -801,14 +827,10 @@ export default function Anniversary() {
             {STEPS.map((s, idx) => {
               const n = idx + 1
               const active = n === step
-              const done = n < step
               return (
-                <li key={s.num}>
-                  <button type="button" onClick={() => goStep(n)} className="flex w-full items-center gap-4 py-2 text-left text-xs sm:text-sm">
-                    <span className={`font-semibold tracking-wider ${active ? 'text-[#A61731]' : done ? 'text-[#C07A8A]' : 'text-[#B5A9AB]'}`}>{s.num}</span>
-                    <span className={`${active ? 'font-semibold text-[#1E1E1E]' : done ? 'font-medium text-[#7A5C64]' : 'font-normal text-[#A89D9F]'}`}>{s.label}</span>
-                    {done && <span className="ml-auto text-xs text-[#C07A8A]">✓</span>}
-                  </button>
+                <li key={s.num} className="py-2 flex items-center gap-4 text-xs sm:text-sm">
+                  <span className={`font-semibold tracking-wider ${active ? 'text-[#A61731]' : 'text-[#B5A9AB]'}`}>{s.num}</span>
+                  <span className={active ? 'font-semibold text-[#1E1E1E]' : 'font-normal text-[#A89D9F]'}>{s.label}</span>
                 </li>
               )
             })}
@@ -817,7 +839,7 @@ export default function Anniversary() {
       </aside>
 
       <main className="lg:col-span-7 flex flex-col justify-between px-8 pb-6 pt-6 sm:px-16 sm:pt-8 lg:pb-8">
-        <div ref={formTopRef} className="max-w-2xl w-full scroll-mt-20 pt-2 lg:scroll-mt-4">
+        <div ref={formTopRef} className="max-w-2xl w-full scroll-mt-20 pt-2 lg:scroll-mt-24">
           {step > 1 && (
             <button
               type="button"
@@ -1251,6 +1273,14 @@ export default function Anniversary() {
           </div>
         </div>
       </main>
+      <SealLoader
+        isOpen={sealOpen}
+        progress={sealProgress}
+        isDone={sealDone}
+        doneSubText="Your anniversary gift is now locked with love."
+        securingSubText="Securing your secret password..."
+        lockingSubText="Locking your anniversary surprise safely..."
+      />
     </div>
   )
 }

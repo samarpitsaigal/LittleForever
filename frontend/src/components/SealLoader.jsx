@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import './SealLoader.css';
 
-const SealLoader = ({ isOpen, progress = 0, isDone = false }) => {
+const SealLoader = ({
+  isOpen,
+  progress = 0,
+  isDone = false,
+  title,
+  doneSubText = 'Your apology is now locked with love.',
+  securingSubText = 'Securing your secret password...',
+  lockingSubText = 'Locking your apology safely...',
+}) => {
   const [isLocking, setIsLocking] = useState(false);
 
   useEffect(() => {
@@ -15,12 +23,12 @@ const SealLoader = ({ isOpen, progress = 0, isDone = false }) => {
     return () => clearTimeout(timer);
   }, [isOpen]);
 
-  const title = isDone ? 'Sealed Safely!' : 'Sealing with Love...';
+  const displayTitle = title || (isDone ? 'Sealed Safely!' : 'Sealing with Love...');
   const subText = isDone
-    ? 'Your apology is now locked with love.'
+    ? doneSubText
     : progress >= 50
-    ? 'Securing your secret password...'
-    : 'Locking your apology safely...';
+    ? securingSubText
+    : lockingSubText;
 
   return (
     <div className={`seal-overlay ${isOpen ? 'active' : ''} ${isLocking ? 'locking' : ''}`}>
@@ -86,7 +94,7 @@ const SealLoader = ({ isOpen, progress = 0, isDone = false }) => {
         </div>
       </div>
 
-      <div className="title-text">{title}</div>
+      <div className="title-text">{displayTitle}</div>
       <div className="sub-text">{subText}</div>
 
       <div className="progress-track">

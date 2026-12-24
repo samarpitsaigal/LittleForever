@@ -20,7 +20,7 @@ const PARTICLES = Array.from({ length: 18 }).map((_, i) => {
 });
 
 const lineTransition = {
-  pathLength: { duration: 0.7, delay: 0.1, ease: 'easeInOut' },
+  pathLength: { duration: 0.9, delay: 0.12, ease: 'easeInOut' },
 };
 
 export default function BirthdayTransition({ onNavigate, onComplete, label = 'Preparing your birthday surprise' }) {
@@ -32,10 +32,10 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
     const navigateTimer = window.setTimeout(() => {
       onNavigate();
       setPhase('exit');
-    }, 2400);
+    }, 3100);
     const completeTimer = window.setTimeout(() => {
       onComplete();
-    }, 3000);
+    }, 3850);
 
     return () => {
       window.clearTimeout(navigateTimer);
@@ -48,7 +48,7 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
       className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center overflow-hidden"
       initial={{ opacity: 1 }}
       animate={{ opacity: phase === 'exit' ? 0 : 1 }}
-      transition={{ duration: phase === 'exit' ? 0.6 : 0.35, ease: 'easeInOut' }}
+      transition={{ duration: phase === 'exit' ? 0.75 : 0.45, ease: 'easeInOut' }}
       role="status"
       aria-live="polite"
       aria-label={label}
@@ -59,7 +59,7 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
         className="pointer-events-none absolute h-64 w-64 rounded-full bg-white/80 blur-3xl"
         initial={{ scale: 0.4, opacity: 0 }}
         animate={{ scale: [0.4, 1.15, 1], opacity: [0, 0.9, 0.7] }}
-        transition={{ duration: 1.2, ease: 'easeInOut' }}
+        transition={{ duration: 1.55, ease: 'easeInOut' }}
       />
 
       {PARTICLES.map((p) => (
@@ -69,7 +69,7 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
           style={{ width: p.size, height: p.size }}
           initial={{ x: p.x, y: p.y, opacity: 0, scale: 0 }}
           animate={{ x: 0, y: 0, opacity: [0, 0.9, 0], scale: [0.2, 1, 0.3] }}
-          transition={{ duration: 0.9, delay: 0.08 + p.delay, ease: 'easeInOut' }}
+          transition={{ duration: 1.15, delay: 0.1 + p.delay, ease: 'easeInOut' }}
         />
       ))}
 
@@ -78,14 +78,14 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
           className="pointer-events-none absolute h-36 w-36 rounded-full border-2 border-[#FF4D6D]/35"
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: [0.5, 1.9], opacity: [0, 0.6, 0] }}
-          transition={{ duration: 1.1, delay: 1.55, ease: 'easeOut' }}
+          transition={{ duration: 1.4, delay: 2, ease: 'easeOut' }}
         />
 
         <motion.svg
           viewBox="0 0 100 100"
           className="h-52 w-52 overflow-visible drop-shadow-[0_18px_28px_rgba(201,24,74,0.35)]"
           animate={{ scale: [1, 1.04, 1] }}
-          transition={{ duration: 1.6, delay: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+          transition={{ duration: 2.1, delay: 2.1, repeat: Infinity, ease: 'easeInOut' }}
         >
           <defs>
             <linearGradient id="birthdayTransitionHeart" x1="0" y1="0" x2="1" y2="1">
@@ -116,7 +116,7 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
             strokeLinejoin="round"
             initial={{ pathLength: 0, opacity: 1 }}
             animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ pathLength: { duration: 0.45, delay: 1.55, ease: 'easeInOut' } }}
+            transition={{ pathLength: { duration: 0.58, delay: 2, ease: 'easeInOut' } }}
           />
 
           <motion.path
@@ -129,8 +129,8 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
             initial={{ pathLength: 0, opacity: 1 }}
             animate={{ pathLength: 1, opacity: 0 }}
             transition={{
-              pathLength: { duration: 0.85, delay: 0.7, ease: 'easeInOut' },
-              opacity: { duration: 0.08, delay: 1.55 },
+              pathLength: { duration: 1.1, delay: 0.9, ease: 'easeInOut' },
+              opacity: { duration: 0.1, delay: 2 },
             }}
           />
 
@@ -139,8 +139,8 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
             initial={{ scale: 0.96 }}
             animate={{ scale: [0.96, 1, 1.06, 1, 1, 1.1, 0.99, 1.04, 1] }}
             transition={{
-              duration: 1.4,
-              delay: 1.55,
+              duration: 1.8,
+              delay: 2,
               times: [0, 0.13, 0.2, 0.27, 0.36, 0.42, 0.48, 0.54, 0.62],
               ease: 'easeInOut',
             }}
@@ -150,7 +150,7 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
               fill="url(#birthdayTransitionHeart)"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.4, delay: 1.55, ease: 'easeInOut' }}
+              transition={{ duration: 0.5, delay: 2, ease: 'easeInOut' }}
             />
 
             <motion.ellipse
@@ -162,7 +162,7 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
               transform="rotate(-22 33 31)"
               initial={{ opacity: 0 }}
               animate={{ opacity: 0.45 }}
-              transition={{ duration: 0.35, delay: 1.65, ease: 'easeOut' }}
+              transition={{ duration: 0.45, delay: 2.15, ease: 'easeOut' }}
             />
           </motion.g>
         </motion.svg>

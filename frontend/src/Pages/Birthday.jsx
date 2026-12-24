@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { assetUrl, createGift, unlockGift, uploadPhotos } from '../api/birthday';
 import BirthdayTransition from '../components/BirthdayTransition';
+import SealLoader from '../components/SealLoader';
 import { useNavigationGuard } from '../components/navigationGuardContext';
 import { playChime, playClick, playPop, playTick } from '../utils/sfx';
 import { warmBackend } from '../utils/apiWarmup';
@@ -308,62 +309,329 @@ function Confetti() {
   );
 }
 
+const GATE_SPARKLES = [
+  { icon: '✦', left: '12%', top: '18%', size: 'text-xl', dur: 4.2, delay: 0 },
+  { icon: '♥', left: '88%', top: '24%', size: 'text-lg', dur: 5, delay: 0.9 },
+  { icon: '✨', left: '18%', top: '76%', size: 'text-base', dur: 4.8, delay: 1.3 },
+  { icon: '🎈', left: '86%', top: '72%', size: 'text-2xl', dur: 6, delay: 0.4 },
+  { icon: '✦', left: '6%', top: '48%', size: 'text-sm', dur: 3.9, delay: 1.7 },
+  { icon: '♥', left: '94%', top: '50%', size: 'text-sm', dur: 4.5, delay: 0.6 },
+];
+
+function BirthdayGiftIcon() {
+  const bowEase = [0.45, 0, 0.55, 1];
+  return (
+    <motion.svg
+      viewBox="0 0 80 80"
+      className="relative h-[3.5rem] w-[3.5rem] drop-shadow-[0_8px_14px_rgba(140,30,60,0.25)]"
+      aria-hidden="true"
+      animate={{ y: [0, -4, 0], scale: [1, 1.03, 1] }}
+      transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
+    >
+      <defs>
+        <linearGradient id="bday-gift-body" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#E86A8A" />
+          <stop offset="55%" stopColor="#C81E4C" />
+          <stop offset="100%" stopColor="#9E1239" />
+        </linearGradient>
+        <linearGradient id="bday-gift-lid" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#F9A8BF" />
+          <stop offset="60%" stopColor="#E86A8A" />
+          <stop offset="100%" stopColor="#C81E4C" />
+        </linearGradient>
+        <linearGradient id="bday-gift-ribbon" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FBE0B4" />
+          <stop offset="50%" stopColor="#E8B07A" />
+          <stop offset="100%" stopColor="#D68C5E" />
+        </linearGradient>
+        <radialGradient id="bday-gift-shadow">
+          <stop offset="0%" stopColor="#A61731" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#A61731" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      <ellipse cx="40" cy="67" rx="24" ry="5" fill="url(#bday-gift-shadow)" />
+
+      {/* Gift box */}
+      <rect x="16" y="36" width="48" height="28" rx="5" fill="url(#bday-gift-body)" />
+      <rect x="16.75" y="36.75" width="46.5" height="26.5" rx="4.5" fill="none" stroke="#FFFFFF" strokeOpacity="0.35" strokeWidth="1.5" />
+      <rect x="35" y="36" width="10" height="28" fill="url(#bday-gift-ribbon)" />
+      <rect x="36.2" y="36" width="2" height="28" fill="#FFFFFF" fillOpacity="0.35" />
+      <path d="M17 50 C27 46 33 53 40 50 C47 47 53 54 63 50 L64 59 C64 62 62 64 59 64 L21 64 C18 64 16 62 16 59 Z" fill="#9E1239" fillOpacity="0.16" />
+
+      {/* Lid lifts gently */}
+      <motion.g animate={{ y: [0, -2.5, 0] }} transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}>
+        <rect x="12" y="27" width="56" height="11" rx="4" fill="url(#bday-gift-lid)" />
+        <rect x="12.75" y="27.75" width="54.5" height="9.5" rx="3.5" fill="none" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="1.5" />
+        <rect x="35" y="27" width="10" height="11" fill="url(#bday-gift-ribbon)" />
+
+        {/* Bow sways above the lid */}
+        <motion.g
+          style={{ transformOrigin: '40px 27px' }}
+          animate={{ rotate: [-5, 5, -5], y: [0, -1.5, 0] }}
+          transition={{ duration: 3.4, repeat: Infinity, ease: bowEase }}
+        >
+          <path
+            d="M39.5 26 C34 25 26 20 26 14.5 C26 10.5 31 10 34 13 C37 16 39 21 39.5 26 Z"
+            fill="url(#bday-gift-ribbon)"
+            stroke="#C77C50"
+            strokeWidth="0.9"
+          />
+          <path
+            d="M40.5 26 C46 25 54 20 54 14.5 C54 10.5 49 10 46 13 C43 16 41 21 40.5 26 Z"
+            fill="url(#bday-gift-ribbon)"
+            stroke="#C77C50"
+            strokeWidth="0.9"
+          />
+          <path d="M39 26 C33 29 28 31 29 34 C30 36 35 34 39 27 Z" fill="#F6C995" stroke="#C77C50" strokeWidth="0.7" />
+          <path d="M41 26 C47 29 52 31 51 34 C50 36 45 34 41 27 Z" fill="#E8B07A" stroke="#C77C50" strokeWidth="0.7" />
+          <ellipse cx="40" cy="26" rx="4.5" ry="3.5" fill="#FBE0B4" stroke="#C77C50" strokeWidth="0.8" />
+        </motion.g>
+      </motion.g>
+
+      {/* Sparkles around the gift */}
+      {[
+        { x: 10, y: 20, s: 1, delay: 0 },
+        { x: 68, y: 23, s: 0.85, delay: 0.7 },
+        { x: 66, y: 57, s: 0.7, delay: 1.3 },
+        { x: 13, y: 55, s: 0.65, delay: 0.4 },
+      ].map((sp, i) => (
+        <g key={i} transform={`translate(${sp.x} ${sp.y}) scale(${sp.s})`}>
+          <motion.path
+            d="M0 -5 L1.2 -1.2 L5 0 L1.2 1.2 L0 5 L-1.2 1.2 L-5 0 L-1.2 -1.2 Z"
+            fill={i % 2 === 0 ? '#E8B07A' : '#E86A8A'}
+            animate={{ opacity: [0.25, 1, 0.25], scale: [0.8, 1.25, 0.8] }}
+            transition={{ duration: 2.4, repeat: Infinity, delay: sp.delay, ease: 'easeInOut' }}
+            style={{ transformOrigin: '0px 0px' }}
+          />
+        </g>
+      ))}
+    </motion.svg>
+  );
+}
+
 function LockedGate({ theirName, hint, pinLength, error, shake, value, onChange, onSubmit, isLoading }) {
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] px-6 py-16">
+    <div
+      className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-6 py-12 sm:py-16"
+      style={{
+        background:
+          'radial-gradient(circle at 16% 15%, rgba(253,214,225,0.85) 0%, transparent 42%), radial-gradient(circle at 86% 82%, rgba(253,224,196,0.8) 0%, transparent 46%), linear-gradient(160deg, #FFF8F3 0%, #FBE4EB 48%, #FAEBDD 100%)',
+      }}
+    >
       <div className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full bg-[#F3C9D4]/60 blur-3xl" />
-      <div className="pointer-events-none absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-[#F7D9B8]/50 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-[#F7D9B8]/55 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/35 blur-3xl" />
 
-      <div
-        className={`relative w-full max-w-md rounded-3xl border border-white/70 bg-white/80 p-8 text-center shadow-xl backdrop-blur-sm sm:p-10 ${
-          shake ? 'animate-shake' : 'animate-fade-up'
-        }`}
+      {GATE_SPARKLES.map((s, i) => (
+        <motion.span
+          key={i}
+          aria-hidden="true"
+          className={`pointer-events-none absolute ${s.size} text-[#E07595]/60`}
+          style={{ left: s.left, top: s.top }}
+          animate={{ y: [0, -18, 0], rotate: [0, i % 2 ? 12 : -12, 0], opacity: [0.35, 0.9, 0.35] }}
+          transition={{ duration: s.dur, repeat: Infinity, delay: s.delay, ease: 'easeInOut' }}
+        >
+          {s.icon}
+        </motion.span>
+      ))}
+
+      <motion.div
+        initial={{ opacity: 0, y: 28, scale: 0.95 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+        className="relative w-full max-w-md"
       >
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#FBE8ED] text-[#C81E4C]">
-          <LockIcon className="animate-heartbeat h-9 w-9" />
-        </div>
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-4 rounded-[2.6rem] opacity-60 blur-2xl"
+          style={{
+            background:
+              'conic-gradient(from 0deg, rgba(232,106,138,0.45), rgba(246,193,143,0.5), rgba(255,255,255,0.25), rgba(232,106,138,0.45))',
+          }}
+          animate={{ rotate: 360 }}
+          transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
+        />
 
-        <h1 className="mt-6 font-serif text-3xl font-bold tracking-tight text-[#1E1E1E]">
-          A gift is locked for you
-        </h1>
-        <p className="mt-2.5 text-sm text-[#6E6365]">
-          Hi <span className="font-semibold text-[#A61731]">{theirName || 'star'}</span> — enter
-          the secret pass to unwrap your surprise.
-        </p>
-
-        <form onSubmit={onSubmit} className="mt-7">
-          <input
-            inputMode="numeric"
-            autoFocus
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            maxLength={pinLength}
-            placeholder="Enter your pass"
-            aria-label="Secret pass"
-            className="w-full rounded-xl border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-center text-xl font-semibold tracking-[0.5em] text-[#1E1E1E] placeholder-[#9B9391] outline-none transition-colors focus:border-[#C81E4C] focus:bg-white"
-          />
-
-          {hint && (
-            <p className="mt-3 text-xs text-[#8E8583]">
-              Hint: <span className="font-medium text-[#6E6365]">{hint}</span>
-            </p>
-          )}
-          {error && (
-            <p className="mt-3 text-sm font-medium text-[#C81E4C]" role="alert">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={isLoading || value.length !== pinLength}
-            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#C81E4C] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#AE1840] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#E5E0DD] disabled:text-[#9E9795]"
+        <div
+          className={`relative rounded-[2rem] p-[1.5px] shadow-[0_35px_90px_-30px_rgba(166,23,49,0.45)] ${
+            shake ? 'animate-shake' : ''
+          }`}
+          style={{
+            background:
+              'linear-gradient(145deg, rgba(255,255,255,0.95), rgba(232,106,138,0.6), rgba(232,176,122,0.65), rgba(255,255,255,0.95))',
+          }}
+        >
+          <div
+            className="relative overflow-hidden rounded-[calc(2rem-1.5px)] px-6 py-8 text-center backdrop-blur-xl sm:px-9 sm:py-10"
+            style={{
+              background:
+                'linear-gradient(165deg, rgba(255,255,255,0.95) 0%, rgba(255,244,247,0.88) 52%, rgba(255,248,238,0.92) 100%)',
+            }}
           >
-            {isLoading ? 'Unlocking…' : 'Unlock the gift'}
-            {!isLoading && <span aria-hidden="true">🔓</span>}
-          </button>
-        </form>
-      </div>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-[1.5rem] border border-[#F0D3DC]/75" />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-10 top-0 h-[3px] rounded-b-full"
+              style={{ background: 'linear-gradient(90deg, transparent, #E86A8A, #E8B07A, #E86A8A, transparent)' }}
+            />
+            <motion.div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-[-18deg]"
+              style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.75), transparent)' }}
+              animate={{ x: ['0%', '320%'] }}
+              transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1.8 }}
+            />
+            <span aria-hidden="true" className="pointer-events-none absolute left-6 top-7 text-sm text-[#E8A3B5]/60">✦</span>
+            <span aria-hidden="true" className="pointer-events-none absolute right-7 top-10 text-xs text-[#E8A3B5]/60">♥</span>
+
+            <div className="relative mx-auto mb-2 flex h-[4.75rem] w-[4.75rem] items-center justify-center">
+              <motion.span
+                className="pointer-events-none absolute inset-0 rounded-full shadow-[0_14px_34px_-10px_rgba(201,30,76,0.45)]"
+                style={{ background: 'linear-gradient(135deg, #F9B9CC 0%, #E86A8A 50%, #E8B07A 100%)' }}
+                animate={{ scale: [1, 1.08, 1] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+              />
+              <motion.span
+                className="pointer-events-none absolute inset-0 rounded-full border border-[#E86A8A]/60"
+                animate={{ scale: [1, 1.42], opacity: [0.7, 0] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: 'easeOut' }}
+              />
+              <BirthdayGiftIcon />
+              <motion.span
+                aria-hidden="true"
+                className="absolute -bottom-1 -left-1 text-xs text-[#D99B6C]"
+                animate={{ y: [0, -5, 0], opacity: [0.4, 1, 0.4] }}
+                transition={{ duration: 2.6, repeat: Infinity, delay: 0.7, ease: 'easeInOut' }}
+              >
+                ♥
+              </motion.span>
+            </div>
+
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2, duration: 0.6 }}
+              className="relative mt-5 text-[11px] font-bold uppercase tracking-[0.35em]"
+              style={{
+                background: 'linear-gradient(90deg, #A61731, #E86A8A, #D99B6C)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
+              }}
+            >
+              A gift is locked for you
+            </motion.p>
+
+            <motion.h1
+              initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              transition={{ delay: 0.32, duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+              className="relative mt-3 font-serif font-bold leading-[1.1] tracking-tight"
+            >
+              <span
+                className="block text-2xl sm:text-3xl"
+                style={{
+                  background: 'linear-gradient(120deg, #9E1239 0%, #C81E4C 45%, #E86A8A 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  backgroundClip: 'text',
+                }}
+              >
+                Happy Birthday
+              </span>
+              <span
+                className="mt-1 block text-4xl sm:text-5xl"
+                style={{
+                  background: 'linear-gradient(120deg, #C81E4C 0%, #E86A8A 55%, #D99B6C 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  backgroundClip: 'text',
+                }}
+              >
+                {theirName || 'to you'}
+              </span>
+            </motion.h1>
+
+            <motion.div
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ delay: 0.5, duration: 0.7, ease: 'easeOut' }}
+              className="relative mx-auto mt-4 h-[2px] w-24 rounded-full"
+              style={{ background: 'linear-gradient(90deg, transparent, #E86A8A, #E8B07A, transparent)' }}
+            />
+
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.55, duration: 0.6 }}
+              className="relative mt-3 text-sm leading-relaxed text-[#6E5A61]"
+            >
+              Enter the secret pass to unwrap your{' '}
+              <span className="font-semibold text-[#A61731]">birthday surprise</span>.
+            </motion.p>
+
+            <form onSubmit={onSubmit} className="relative mt-7">
+              <div
+                className="rounded-2xl p-[1.5px] transition-all duration-300 focus-within:shadow-[0_0_0_4px_rgba(232,106,138,0.16)]"
+                style={{
+                  background: 'linear-gradient(120deg, #E8B6C5, #E86A8A, #E8B07A)',
+                }}
+              >
+                <motion.input
+                  inputMode="numeric"
+                  autoFocus
+                  value={value}
+                  onChange={(e) => onChange(e.target.value)}
+                  maxLength={pinLength}
+                  placeholder={'•'.repeat(pinLength)}
+                  aria-label="Secret pass"
+                  animate={shake ? { x: [0, -10, 10, -8, 8, -4, 4, 0] } : { x: 0 }}
+                  transition={{ duration: 0.4 }}
+                  className="w-full rounded-[calc(1rem-1.5px)] bg-white/95 px-4 py-3.5 text-center text-lg font-semibold tracking-[0.5em] text-[#7A1B36] placeholder-[#D8BCC5] outline-none"
+                />
+              </div>
+              <p className="mt-2 text-right text-xs font-medium tabular-nums text-[#9A7F87]">
+                {value.length}/{pinLength} digits
+              </p>
+
+              {hint && (
+                <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#F0D6DF] bg-white/70 px-3.5 py-1.5 text-xs text-[#8A6E77]">
+                  <span aria-hidden="true" className="text-[#E86A8A]">✦</span>
+                  Hint: <span className="font-semibold text-[#A61731]">{hint}</span>
+                </p>
+              )}
+              {error && (
+                <p className="mt-3 text-sm font-semibold text-[#C81E4C]" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={isLoading || value.length !== pinLength}
+                className="relative mt-6 inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-6 py-3.5 text-sm font-semibold text-white shadow-[0_12px_28px_-10px_rgba(200,30,76,0.7)] transition-all hover:shadow-[0_16px_34px_-10px_rgba(200,30,76,0.85)] active:scale-[0.99] disabled:cursor-not-allowed disabled:shadow-none"
+                style={{
+                  background:
+                    value.length === pinLength && !isLoading
+                      ? 'linear-gradient(120deg, #B81845 0%, #C81E4C 35%, #E86A8A 70%, #DF9A6B 100%)'
+                      : 'linear-gradient(120deg, #E6DFE0, #DDD5D6)',
+                  color: value.length === pinLength && !isLoading ? '#fff' : '#9E9795',
+                }}
+              >
+                <motion.span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 skew-x-[-20deg] bg-gradient-to-r from-transparent via-white/30 to-transparent"
+                  animate={{ x: ['0%', '420%'] }}
+                  transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1.6 }}
+                />
+                <span className="relative">{isLoading ? 'Unlocking…' : 'Unlock the gift'}</span>
+                {!isLoading && <span aria-hidden="true" className="relative">🎁</span>}
+              </button>
+            </form>
+          </div>
+        </div>
+      </motion.div>
     </div>
   );
 }
@@ -775,94 +1043,245 @@ function LetterSideArt() {
   );
 }
 
-function LetterScene({ letter, yourName }) {
-  const chunks = letterChunks(letter);
+function LetterCornerFlourish({ position }) {
+  const placement = {
+    'top-left': '-left-4 -top-4',
+    'top-right': '-right-4 -top-4',
+    'bottom-left': '-left-4 -bottom-4',
+    'bottom-right': '-right-4 -bottom-4',
+  };
+  const mirror = {
+    'top-left': 'none',
+    'top-right': 'scaleX(-1)',
+    'bottom-left': 'scaleY(-1)',
+    'bottom-right': 'scale(-1)',
+  };
+  const gradId = `letter-flourish-${position}`;
+  return (
+    <div aria-hidden="true" className={`pointer-events-none absolute ${placement[position]} h-14 w-14 sm:h-20 sm:w-20`} style={{ transform: mirror[position] }}>
+      <motion.svg
+        viewBox="0 0 100 100"
+        className="h-full w-full"
+        initial={{ opacity: 0, scale: 0.6 }}
+        animate={{ opacity: [0.7, 1, 0.7], scale: [1, 1.05, 1], rotate: [0, 3, -3, 0] }}
+        transition={{
+          opacity: { duration: 3, repeat: Infinity, ease: 'easeInOut' },
+          scale: { duration: 4, repeat: Infinity, ease: 'easeInOut' },
+          rotate: { duration: 6, repeat: Infinity, ease: 'easeInOut' },
+          delay: 0.4,
+        }}
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#C81E4C" />
+            <stop offset="55%" stopColor="#E86A8A" />
+            <stop offset="100%" stopColor="#E8B07A" />
+          </linearGradient>
+        </defs>
+        <path d="M6 92 C6 48 26 20 70 10" fill="none" stroke={`url(#${gradId})`} strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
+        <path d="M18 66 C28 54 42 56 46 44 C34 42 22 48 18 66 Z" fill={`url(#${gradId})`} opacity="0.55" />
+        <path d="M44 32 C54 22 68 24 74 36 C62 40 50 40 44 32 Z" fill={`url(#${gradId})`} opacity="0.4" />
+        <path d="M40 34 C47 24 62 26 62 38 C62 48 47 56 40 64 C33 56 18 48 18 38 C18 26 33 24 40 34 Z" fill={`url(#${gradId})`} opacity="0.9" />
+        <circle cx="84" cy="16" r="3" fill="#E8B07A" />
+        <circle cx="12" cy="42" r="2.2" fill="#E86A8A" />
+        <path d="M78 56 L80 62 L86 64 L80 66 L78 72 L76 66 L70 64 L76 62 Z" fill="#E8B07A" opacity="0.85" />
+      </motion.svg>
+    </div>
+  );
+}
+
+function WritingPen() {
+  return (
+    <motion.span
+      aria-hidden="true"
+      className="relative ml-[2px] inline-block h-[1.1em] w-[1em] align-[-0.18em]"
+      animate={{ y: [0, -2.5, 0], rotate: [-16, -9, -16] }}
+      transition={{ duration: 0.3, repeat: Infinity, ease: 'easeInOut' }}
+    >
+      <svg viewBox="0 0 24 24" className="h-full w-full drop-shadow-[0_2px_4px_rgba(90,30,50,0.45)]">
+        <path d="M19 3 L21 5 L10 16 L8 14 Z" fill="#C81E4C" />
+        <path d="M8 14 L10 16 L5 21 L3 19 Z" fill="#E8B07A" />
+        <path d="M5 21 L10 16" stroke="#7A3B54" strokeWidth="0.8" />
+        <circle cx="4.5" cy="20.5" r="1.2" fill="#C81E4C" />
+      </svg>
+      <span className="absolute -bottom-0.5 left-0 h-1.5 w-1.5 rounded-full bg-[#C81E4C]/80 shadow-[0_0_8px_#E86A8A]" />
+    </motion.span>
+  );
+}
+
+function LetterScene({ letter, yourName, theirName }) {
+  const fullText = String(letter || '');
+  const [visibleCount, setVisibleCount] = useState(0);
+  const timerRef = useRef(null);
+  const writing = visibleCount < fullText.length;
+
+  useEffect(() => {
+    if (!fullText) return undefined;
+    const charsPerTick = fullText.length > 1200 ? 2 : 1;
+    const tickMs = Math.max(28, Math.min(70, Math.floor(15000 / (fullText.length / charsPerTick))));
+    timerRef.current = window.setInterval(() => {
+      setVisibleCount((n) => (n >= fullText.length ? n : Math.min(n + charsPerTick, fullText.length)));
+    }, tickMs);
+    return () => window.clearInterval(timerRef.current);
+  }, [fullText]);
+
+  const revealAll = () => {
+    window.clearInterval(timerRef.current);
+    setVisibleCount(fullText.length);
+  };
 
   return (
-    <>
-      <motion.p
-        variants={childVariants}
-        className="text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
-      >
-        The letter
-      </motion.p>
-
-      <div className="mx-auto mt-6 flex w-full flex-col items-center justify-center gap-6 lg:flex-row lg:items-center lg:gap-8">
-        <motion.div
-          initial={{
-            opacity: 0,
-            rotateX: -20,
-            y: 40,
-            scale: 0.96,
-            transformPerspective: 1200,
-          }}
-          animate={{ opacity: 1, rotateX: 0, y: 0, scale: 1 }}
-          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
-          className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-[#E9D6C6] bg-[linear-gradient(175deg,#FFFDF8_0%,#FBF2E4_60%,#F7E9D6_100%)] p-6 text-left shadow-[0_26px_60px_-24px_rgba(120,80,50,0.55)] sm:p-8 lg:max-w-md"
+    <div className="relative mx-auto w-full max-w-2xl">
+      {[
+        { left: '2%', top: '18%', delay: 0 },
+        { left: '96%', top: '22%', delay: 0.8 },
+        { left: '4%', top: '80%', delay: 1.2 },
+        { left: '94%', top: '76%', delay: 0.4 },
+      ].map((s, i) => (
+        <motion.span
+          key={i}
+          aria-hidden="true"
+          className="pointer-events-none absolute text-xl text-[#E26A8A]/55 drop-shadow-[0_0_10px_rgba(232,106,138,0.45)]"
+          style={{ left: s.left, top: s.top }}
+          animate={{ y: [0, -18, 0], rotate: [0, i % 2 ? 14 : -14, 0], opacity: [0.3, 0.9, 0.3] }}
+          transition={{ duration: 3.8 + i * 0.5, repeat: Infinity, delay: s.delay, ease: 'easeInOut' }}
         >
+          {i % 2 === 0 ? '✦' : '♥'}
+        </motion.span>
+      ))}
+
+      <motion.div
+        animate={{ y: [0, -7, 0] }}
+        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+      >
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-4 rounded-[2.75rem] opacity-55 blur-2xl"
+          style={{ background: 'conic-gradient(from 0deg, rgba(232,106,138,0.45), rgba(246,193,143,0.45), rgba(255,255,255,0.2), rgba(232,106,138,0.45))' }}
+          animate={{ rotate: 360 }}
+          transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
+        />
+
+        <LetterCornerFlourish position="top-left" />
+        <LetterCornerFlourish position="top-right" />
+        <LetterCornerFlourish position="bottom-left" />
+        <LetterCornerFlourish position="bottom-right" />
+
+        <motion.div
+          initial={{ opacity: 0, y: 36, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          className="relative w-full max-h-[calc(100svh-150px)] overflow-hidden rounded-[2rem] border border-white/85 bg-white/60 px-5 py-5 text-center shadow-[0_35px_90px_-30px_rgba(180,45,85,0.45)] backdrop-blur-xl sm:px-9 sm:py-7"
+          style={{ backgroundImage: 'linear-gradient(160deg, rgba(255,255,255,0.88) 0%, rgba(255,240,245,0.72) 50%, rgba(255,246,236,0.78) 100%)' }}
+        >
+          <div aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-[1.5rem] border border-[#E9B6C5]/50" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-4 rounded-[1.4rem] border border-white/80" />
+          {[['left-5 top-5'], ['right-5 top-5'], ['left-5 bottom-5'], ['right-5 bottom-5']].map(([pos], i) => (
+            <span key={i} aria-hidden="true" className={`pointer-events-none absolute ${pos} h-2 w-2 rounded-full`} style={{ background: 'linear-gradient(135deg, #C81E4C, #E8B07A)' }} />
+          ))}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-10 top-0 h-1 rounded-b-full" style={{ background: 'linear-gradient(90deg, transparent, #E86A8A, #E8B07A, #E86A8A, transparent)' }} />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-10 bottom-0 h-1 rounded-t-full" style={{ background: 'linear-gradient(90deg, transparent, #E8B07A, #E86A8A, #E8B07A, transparent)' }} />
           <div
-            className="pointer-events-none absolute inset-0 opacity-[0.06]"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-[2rem] p-[2px]"
             style={{
-              backgroundImage:
-                'repeating-linear-gradient(180deg, transparent 0, transparent 27px, #7A5336 28px)',
+              background: 'linear-gradient(135deg, rgba(255,255,255,0.95), rgba(232,106,138,0.45), rgba(246,193,143,0.5), rgba(255,255,255,0.95))',
+              WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+              WebkitMaskComposite: 'xor',
+              maskComposite: 'exclude',
             }}
           />
-
           <motion.div
-            className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/70 to-transparent"
-            initial={{ x: '-150%' }}
-            animate={{ x: '450%' }}
-            transition={{ duration: 1.6, delay: 0.45, ease: 'easeInOut' }}
-            style={{ mixBlendMode: 'overlay' }}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-[-18deg]"
+            style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent)' }}
+            animate={{ x: ['0%', '320%'] }}
+            transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1.5 }}
           />
 
-          <span className="pointer-events-none absolute left-3 top-2 text-lg text-[#C81E4C]/30">
-            ❦
-          </span>
-          <span className="pointer-events-none absolute bottom-2 right-3 text-lg text-[#C81E4C]/30">
-            ❦
-          </span>
-
           <motion.div
-            className="absolute -right-3 -top-3 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#D62651] to-[#9C1236] text-white shadow-lg"
-            initial={{ scale: 0, rotate: -40 }}
+            initial={{ scale: 0, rotate: -20 }}
             animate={{ scale: 1, rotate: 0 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 12, delay: 0.7 }}
+            transition={{ type: 'spring', stiffness: 180, damping: 14, delay: 0.15 }}
+            className="relative mx-auto flex h-11 w-11 items-center justify-center rounded-full text-lg text-white shadow-[0_10px_26px_-8px_rgba(200,30,76,0.65)] ring-4 ring-white/80"
+            style={{ background: 'linear-gradient(135deg, #F37A99 0%, #C81E4C 100%)' }}
           >
-            <span className="text-lg" aria-hidden="true">
-              ♥
-            </span>
+            ♥
           </motion.div>
 
-          <div className="relative space-y-2 font-serif text-base leading-relaxed text-[#4A3A2E] sm:text-lg">
-            {chunks.map((chunk, i) => (
-              <motion.p
-                key={i}
-                className="whitespace-pre-wrap"
-                initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ delay: 0.5 + i * 0.22, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-              >
-                {chunk}
-              </motion.p>
-            ))}
-          </div>
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3, duration: 0.6 }}
+            className="relative mt-3 text-[10px] font-semibold uppercase tracking-[0.4em] text-[#B35A72] sm:text-[11px]"
+          >
+            A letter for you
+          </motion.p>
 
-          {yourName && (
-            <motion.p
-              className="relative mt-6 text-right font-serif text-xl italic text-[#A61731]"
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.7 + chunks.length * 0.22, duration: 0.6 }}
+          <motion.h1
+            initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={{ delay: 0.45, duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+            className="relative mt-2 font-serif text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl"
+            style={{
+              background: 'linear-gradient(120deg, #9E1239 0%, #C81E4C 38%, #E86A8A 65%, #D99B6C 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text',
+            }}
+          >
+            {theirName ? `Dear ${theirName}` : 'The letter'}
+          </motion.h1>
+
+          <motion.div
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ delay: 0.75, duration: 0.7, ease: 'easeOut' }}
+            className="relative mx-auto mt-3 h-[2px] w-20 rounded-full"
+            style={{ background: 'linear-gradient(90deg, transparent, #E86A8A, #D99B6C, transparent)' }}
+          />
+
+          <div
+            className="relative mt-4 max-h-[44svh] overflow-y-auto rounded-2xl border border-[#F0DCE1] px-4 py-3 text-left [scrollbar-width:thin] sm:px-6 sm:py-4"
+            style={{
+              backgroundImage: 'repeating-linear-gradient(180deg, rgba(255,255,255,0) 0px, rgba(255,255,255,0) 25px, rgba(232,160,181,0.22) 26px), linear-gradient(160deg, rgba(255,253,251,0.95), rgba(255,246,248,0.85))',
+              backgroundPosition: '0 5px, 0 0',
+            }}
+          >
+            <p
+              className="min-h-[3rem] whitespace-pre-wrap text-sm leading-[1.85] text-[#3F2F34] sm:text-base"
+              style={{ fontFamily: "'Shantell Sans', 'Great Vibes', cursive", letterSpacing: '0.01em' }}
             >
-              — {yourName}
-            </motion.p>
-          )}
-        </motion.div>
+              {fullText.slice(0, visibleCount)}
+              {writing && <WritingPen />}
+            </p>
 
-        <LetterSideArt />
-      </div>
-    </>
+            {writing && (
+              <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#F0DCE1] pt-2">
+                <span className="flex items-center gap-2 text-[11px] font-medium tracking-wide text-[#B35A72]">
+                  <motion.span className="h-1.5 w-1.5 rounded-full bg-[#C81E4C]" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 0.9, repeat: Infinity }} />
+                  Writing from my heart...
+                </span>
+                <button type="button" onClick={revealAll} className="text-[11px] font-medium text-[#A61731] underline underline-offset-4 transition-colors hover:text-[#C81E4C]">
+                  Show full letter
+                </button>
+              </div>
+            )}
+
+            {!writing && yourName && (
+              <motion.p
+                className="relative mt-3 text-right font-serif text-base italic text-[#A61731]"
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.6 }}
+              >
+                — {yourName}
+              </motion.p>
+            )}
+          </div>
+        </motion.div>
+      </motion.div>
+    </div>
   );
 }
 
@@ -2087,7 +2506,7 @@ function GiftReveal({ data }) {
         return <PhotoScene photos={photos} />;
 
       case 'letter':
-        return <LetterScene letter={letter} yourName={yourName} />;
+        return <LetterScene letter={letter} yourName={yourName} theirName={theirName} />;
 
       case 'video':
         return <VideoScene onNext={goNext} theirName={theirName} />;
@@ -2099,7 +2518,7 @@ function GiftReveal({ data }) {
   };
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5]">
+    <div className={`relative flex w-full flex-col overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] ${current.id === 'letter' ? 'h-[100svh]' : 'min-h-screen'}`}>
       <Confetti />
       <FloatingDecor />
       <GiftSideDecor name={theirName} />
@@ -2233,6 +2652,17 @@ export default function Birthday() {
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [revealedData, setRevealedData] = useState(null);
   const [celebrating, setCelebrating] = useState(false);
+  const [sealOpen, setSealOpen] = useState(false);
+  const [sealProgress, setSealProgress] = useState(0);
+  const [sealDone, setSealDone] = useState(false);
+  const sealTimersRef = useRef([]);
+
+  useEffect(() => () => {
+    sealTimersRef.current.forEach((id) => {
+      window.clearTimeout(id);
+      window.clearInterval(id);
+    });
+  }, []);
 
   // Wake a sleeping API while the visitor fills in the gift, so locking is instant.
   useEffect(() => { warmBackend() }, []);
@@ -2272,16 +2702,13 @@ export default function Birthday() {
     return () => navigationGuard.register(false, '');
   }, [navigationGuard, hasUnsavedChanges]);
 
-  // On small screens the form and the sticky actions share one scrolling column.
-  // Bring the new step's fields back into view whenever the step changes.
+  // Bring the new step's fields back into view whenever the step changes (all screen sizes).
   const formTopRef = useRef(null);
   const previousStepRef = useRef(currentStep);
   useEffect(() => {
     if (previousStepRef.current === currentStep) return;
     previousStepRef.current = currentStep;
-    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
-      formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [currentStep]);
 
   const isStep1Valid =
@@ -2404,6 +2831,14 @@ export default function Birthday() {
   const lockGift = async () => {
     setIsCreating(true);
     setCreateError('');
+    setSealDone(false);
+    setSealProgress(4);
+    setSealOpen(true);
+    const progressTimer = window.setInterval(() => {
+      setSealProgress((prev) => (prev < 88 ? Math.min(88, prev + 3) : prev));
+    }, 140);
+    sealTimersRef.current.push(progressTimer);
+
     try {
       let uploadedPhotos = [];
       if (photos.length) {
@@ -2423,14 +2858,24 @@ export default function Birthday() {
         pinHint,
       });
 
+      window.clearInterval(progressTimer);
+      setSealProgress(100);
+      setSealDone(true);
       try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
-      setSlug(gift.slug);
-      setGiftLocked(true);
-      navigate(`/gift/${gift.slug}`, { state: { owner: true } });
+      playChime();
+      const navTimer = window.setTimeout(() => {
+        setSlug(gift.slug);
+        setGiftLocked(true);
+        navigate(`/gift/${gift.slug}`, { state: { owner: true } });
+      }, 1100);
+      sealTimersRef.current.push(navTimer);
     } catch (err) {
-      setCreateError(err.message || 'Could not lock the gift. Please try again.');
-    } finally {
+      window.clearInterval(progressTimer);
+      setSealOpen(false);
+      setSealDone(false);
+      setSealProgress(0);
       setIsCreating(false);
+      setCreateError(err.message || 'Could not lock the gift. Please try again.');
     }
   };
 
@@ -2628,7 +3073,7 @@ export default function Birthday() {
 
       {/* Right Main Form Area */}
       <main className="lg:col-span-7 flex flex-col justify-between px-8 pb-6 pt-6 sm:px-16 sm:pt-8 lg:py-12">
-        <form id="star-form" ref={formTopRef} onSubmit={handleNext} className="max-w-2xl w-full scroll-mt-20 pt-2 lg:scroll-mt-4">
+        <form id="star-form" ref={formTopRef} onSubmit={handleNext} className="max-w-2xl w-full scroll-mt-20 pt-2 lg:scroll-mt-24">
           {currentStep === 1 && (
             <div className="max-w-lg space-y-6">
               {/* Field 1: Their name */}
@@ -3021,8 +3466,14 @@ export default function Birthday() {
           </div>
         </div>
       </main>
-
-
+      <SealLoader
+        isOpen={sealOpen}
+        progress={sealProgress}
+        isDone={sealDone}
+        doneSubText="Your birthday gift is now locked with love."
+        securingSubText="Securing your secret password..."
+        lockingSubText="Locking your birthday surprise safely..."
+      />
     </div>
   );
 }
