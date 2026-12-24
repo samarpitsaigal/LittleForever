@@ -36,7 +36,8 @@ app.use(
 app.use(express.json({ limit: '2mb' }))
 app.use(express.urlencoded({ extended: true }))
 
-app.use('/uploads', express.static(uploadDir))
+// Uploaded filenames are unique, so browsers can cache them safely.
+app.use('/uploads', express.static(uploadDir, { maxAge: '7d', immutable: true }))
 
 app.get('/', (req, res) => {
   res.json({ success: true, message: 'LittleForever API is running' })

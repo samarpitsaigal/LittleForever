@@ -1,5 +1,10 @@
 import mongoose from 'mongoose'
 import crypto from 'node:crypto'
+import { promisify } from 'node:util'
+
+// Async scrypt keeps the event loop free while hashing/unlocking,
+// using the same parameters as the previous sync calls so existing gifts still work.
+const scryptAsync = promisify(crypto.scrypt)
 
 const cakeSchema = new mongoose.Schema(
   {
@@ -119,18 +124,18 @@ const birthdayGiftSchema = new mongoose.Schema(
   { timestamps: true }
 )
 
-birthdayGiftSchema.statics.hashPin = function hashPin(pin) {
+birthdayGiftSchema.statics.hashPin = async function hashPin(pin) {
   const pinSalt = crypto.randomBytes(16).toString('hex')
-  const pinHash = crypto.scryptSync(String(pin), pinSalt, 64).toString('hex')
+  const pinHash = (await scryptAsync(String(pin), pinSalt, 64)).toString('hex')
   return { pinHash, pinSalt }
 }
 
-birthdayGiftSchema.methods.matchPin = function matchPin(pin) {
+birthdayGiftSchema.methods.matchPin = async function matchPin(pin) {
   if (!this.security?.pinHash || !this.security?.pinSalt) {
     return false
   }
 
-  const attempt = crypto.scryptSync(String(pin), this.security.pinSalt, 64)
+  const attempt = await scryptAsync(String(pin), this.security.pinSalt, 64)
   const stored = Buffer.from(this.security.pinHash, 'hex')
 
   return attempt.length === stored.length && crypto.timingSafeEqual(attempt, stored)

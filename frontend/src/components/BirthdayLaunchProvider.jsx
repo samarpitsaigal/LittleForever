@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import BirthdayTransition from './BirthdayTransition';
 import { BirthdayLaunchContext } from './birthdayLaunchContext';
+import { prefetchPage } from '../utils/prefetch';
 
 export function BirthdayLaunchProvider({ children }) {
   const navigate = useNavigate();
@@ -12,6 +13,9 @@ export function BirthdayLaunchProvider({ children }) {
   const launchTo = useCallback(
     (path) => {
       if (location.pathname === path) return;
+      // Start loading the destination chunk immediately so data/page is ready
+      // by the time the heart animation finishes and we navigate.
+      prefetchPage(path);
       setTarget(path);
     },
     [location.pathname]

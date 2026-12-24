@@ -15,7 +15,7 @@ export async function createGift(req, res) {
     pinHint,
   } = req.body
 
-  const { pinHash, pinSalt } = BirthdayGift.hashPin(pin)
+  const { pinHash, pinSalt } = await BirthdayGift.hashPin(pin)
 
   let gift = null
   let lastError = null
@@ -83,6 +83,8 @@ export async function getGiftById(req, res) {
 
 export async function getGiftBySlug(req, res) {
   const gift = await BirthdayGift.findOne({ slug: req.params.slug })
+    .select('slug recipientName security.pinLength security.hint status createdAt')
+    .lean()
 
   if (!gift) {
     return res.status(404).json({ success: false, message: 'Gift not found' })
@@ -116,13 +118,16 @@ export async function unlockGift(req, res) {
     return res.status(404).json({ success: false, message: 'Gift not found' })
   }
 
-  if (!gift.matchPin(String(pin))) {
+  if (!(await gift.matchPin(String(pin)))) {
     return res.status(401).json({ success: false, message: 'Incorrect pass. Please try again.' })
   }
 
   gift.unlockCount += 1
   gift.status = 'completed'
-  await gift.save()
+  await BirthdayGift.updateOne(
+    { _id: gift._id },
+    { $inc: { unlockCount: 1 }, $set: { status: 'completed' } }
+  )
 
   res.json({ success: true, data: gift.toJSON() })
 }
@@ -144,7 +149,7 @@ export async function updateGift(req, res) {
   }
 
   if (pinData) {
-    const { pinHash, pinSalt } = BirthdayGift.hashPin(pinData.pin)
+    const { pinHash, pinSalt } = await BirthdayGift.hashPin(pinData.pin)
     gift.security.pinHash = pinHash
     gift.security.pinSalt = pinSalt
     gift.security.pinLength = pinData.pinLength

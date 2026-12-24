@@ -16,7 +16,7 @@ export async function createApology(req, res) {
     pinHint,
   } = req.body
 
-  const { pinHash, pinSalt } = ApologyGift.hashPin(pin)
+  const { pinHash, pinSalt } = await ApologyGift.hashPin(pin)
 
   let gift = null
   let lastError = null
@@ -80,6 +80,8 @@ export async function getApologyById(req, res) {
 
 export async function getApologyBySlug(req, res) {
   const gift = await ApologyGift.findOne({ slug: req.params.slug })
+    .select('slug recipientName senderName security.pinLength security.hint status createdAt')
+    .lean()
   if (!gift) {
     return res.status(404).json({ success: false, message: 'Apology gift not found' })
   }
@@ -109,13 +111,16 @@ export async function unlockApology(req, res) {
   if (!gift) {
     return res.status(404).json({ success: false, message: 'Apology gift not found' })
   }
-  if (!gift.matchPin(String(pin))) {
+  if (!(await gift.matchPin(String(pin)))) {
     return res.status(401).json({ success: false, message: 'Incorrect pass. Please try again.' })
   }
 
   gift.unlockCount += 1
   gift.status = 'completed'
-  await gift.save()
+  await ApologyGift.updateOne(
+    { _id: gift._id },
+    { $inc: { unlockCount: 1 }, $set: { status: 'completed' } }
+  )
 
   res.json({ success: true, data: gift.toJSON() })
 }
@@ -135,7 +140,7 @@ export async function updateApology(req, res) {
   }
 
   if (pinData) {
-    const { pinHash, pinSalt } = ApologyGift.hashPin(pinData.pin)
+    const { pinHash, pinSalt } = await ApologyGift.hashPin(pinData.pin)
     gift.security.pinHash = pinHash
     gift.security.pinSalt = pinSalt
     gift.security.pinLength = pinData.pinLength

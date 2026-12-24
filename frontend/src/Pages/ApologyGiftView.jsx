@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { assetUrl, getApologyGift, unlockApologyGift } from '../api/apology'
+import { useGiftInfo } from '../hooks/useGiftInfo'
 import KeyToHeartUnlock from '../components/KeyToHeartUnlock'
 import BirthdayTransition from '../components/BirthdayTransition'
 import { playChime, playClick, playTick } from '../utils/sfx'
@@ -990,7 +991,7 @@ export default function ApologyGiftView() {
   const { slug } = useParams()
   const navigate = useNavigate()
   const [code, setCode] = useState('')
-  const [lookup, setLookup] = useState({ slug: null, info: null, error: '' })
+  const { info, error: loadError, loaded, markSettled } = useGiftInfo('apology', slug, getApologyGift)
   const [enteredPin, setEnteredPin] = useState('')
   const [pinError, setPinError] = useState('')
   const [shake, setShake] = useState(false)
@@ -1000,19 +1001,7 @@ export default function ApologyGiftView() {
   const [showKeyAnim, setShowKeyAnim] = useState(false)
   const [unlocked, setUnlocked] = useState(false)
 
-  const info = lookup.slug === slug ? lookup.info : null
-  const loadError = lookup.slug === slug ? lookup.error : ''
-  const isLoading = Boolean(slug) && lookup.slug !== slug
   const pinLength = info?.pinLength ?? 4
-
-  useEffect(() => {
-    if (!slug) return undefined
-    let active = true
-    getApologyGift(slug)
-      .then((gift) => { if (active) setLookup({ slug, info: gift, error: '' }) })
-      .catch((err) => { if (active) setLookup({ slug, info: null, error: err.message || 'This gift could not be found.' }) })
-    return () => { active = false }
-  }, [slug])
 
   const handleCodeSubmit = (event) => {
     event.preventDefault(); playClick()
@@ -1027,6 +1016,7 @@ export default function ApologyGiftView() {
     setIsUnlocking(true)
     try {
       const gift = await unlockApologyGift(slug, enteredPin)
+      markSettled()
       try { playChime() } catch { /* ignore audio errors */ }
       setRevealedData(gift)
       setShowHeartAnim(true)
@@ -1054,15 +1044,7 @@ export default function ApologyGiftView() {
     setShowKeyAnim(false)
   }, [])
 
-  if (isLoading) {
-    return (
-      <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] px-6">
-        <motion.p className="text-sm font-medium text-[#7A3B4A]" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}>Fetching your message...</motion.p>
-      </div>
-    )
-  }
-
-  if (!slug || loadError) {
+  if (!slug || (loaded && loadError && !info)) {
     return (
       <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] px-6 py-16">
         <motion.div initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="relative w-full max-w-md rounded-3xl border border-white/70 bg-white/85 p-8 text-center shadow-xl backdrop-blur-sm sm:p-10">

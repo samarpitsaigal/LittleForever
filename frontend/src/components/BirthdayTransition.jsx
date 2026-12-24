@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { lockBodyScroll } from '../utils/scrollLock';
 
 const HEART_PATH =
   'M85.36 20.44a22 22 0 0 0-31.12 0L50 24.68l-4.24-4.24a22 22 0 0 0-31.12 31.12l4.24 4.24L50 86.92l31.12-31.12 4.24-4.24a22 22 0 0 0 0-31.12z';
@@ -16,41 +15,40 @@ const PARTICLES = Array.from({ length: 18 }).map((_, i) => {
     x: Math.cos(angle) * radius,
     y: Math.sin(angle) * radius,
     size: 4 + Math.random() * 6,
-    delay: Math.random() * 0.25,
+    delay: Math.random() * 0.06,
   };
 });
 
 const lineTransition = {
-  pathLength: { duration: 0.85, delay: 0.15, ease: 'easeInOut' },
+  pathLength: { duration: 0.42, delay: 0.08, ease: 'easeInOut' },
 };
 
 export default function BirthdayTransition({ onNavigate, onComplete, label = 'Preparing your birthday surprise' }) {
   const [phase, setPhase] = useState('enter');
 
   useEffect(() => {
-    const unlock = lockBodyScroll();
-
+    // Play the heart animation, then navigate once it's formed so the new page
+    // appears after the moment feels complete (not abrupt).
     const navigateTimer = window.setTimeout(() => {
       onNavigate();
       setPhase('exit');
-    }, 2900);
+    }, 1500);
     const completeTimer = window.setTimeout(() => {
       onComplete();
-    }, 3600);
+    }, 1950);
 
     return () => {
       window.clearTimeout(navigateTimer);
       window.clearTimeout(completeTimer);
-      unlock();
     };
   }, [onNavigate, onComplete]);
 
   return (
     <motion.div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center overflow-hidden"
       initial={{ opacity: 1 }}
       animate={{ opacity: phase === 'exit' ? 0 : 1 }}
-      transition={{ duration: phase === 'exit' ? 0.6 : 0.2, ease: 'easeOut' }}
+      transition={{ duration: phase === 'exit' ? 0.45 : 0.2, ease: 'easeOut' }}
       role="status"
       aria-live="polite"
       aria-label={label}
@@ -61,7 +59,7 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
         className="pointer-events-none absolute h-64 w-64 rounded-full bg-white/80 blur-3xl"
         initial={{ scale: 0.4, opacity: 0 }}
         animate={{ scale: [0.4, 1.15, 1], opacity: [0, 0.9, 0.7] }}
-        transition={{ duration: 1.8, ease: 'easeOut' }}
+        transition={{ duration: 0.8, ease: 'easeOut' }}
       />
 
       {PARTICLES.map((p) => (
@@ -71,7 +69,7 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
           style={{ width: p.size, height: p.size }}
           initial={{ x: p.x, y: p.y, opacity: 0, scale: 0 }}
           animate={{ x: 0, y: 0, opacity: [0, 0.9, 0], scale: [0.2, 1, 0.3] }}
-          transition={{ duration: 0.9, delay: 0.1 + p.delay, ease: 'easeIn' }}
+          transition={{ duration: 0.55, delay: 0.05 + p.delay, ease: 'easeIn' }}
         />
       ))}
 
@@ -80,14 +78,14 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
           className="pointer-events-none absolute h-36 w-36 rounded-full border-2 border-[#FF4D6D]/35"
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: [0.5, 1.9], opacity: [0, 0.6, 0] }}
-          transition={{ duration: 1.1, delay: 2.05, ease: 'easeOut' }}
+          transition={{ duration: 0.7, delay: 1.0, ease: 'easeOut' }}
         />
 
         <motion.svg
           viewBox="0 0 100 100"
           className="h-52 w-52 overflow-visible drop-shadow-[0_18px_28px_rgba(201,24,74,0.35)]"
-          animate={{ scale: [1, 1.06, 1] }}
-          transition={{ duration: 1.6, delay: 2.05, repeat: Infinity, ease: 'easeInOut' }}
+          animate={{ scale: [1, 1.05, 1] }}
+          transition={{ duration: 1.0, delay: 1.0, repeat: Infinity, ease: 'easeInOut' }}
         >
           <defs>
             <linearGradient id="birthdayTransitionHeart" x1="0" y1="0" x2="1" y2="1">
@@ -118,7 +116,7 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
             strokeLinejoin="round"
             initial={{ pathLength: 0, opacity: 1 }}
             animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ pathLength: { duration: 0.5, delay: 1.92, ease: 'easeInOut' } }}
+            transition={{ pathLength: { duration: 0.28, delay: 0.95, ease: 'easeInOut' } }}
           />
 
           <motion.path
@@ -131,18 +129,18 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
             initial={{ pathLength: 0, opacity: 1 }}
             animate={{ pathLength: 1, opacity: 0 }}
             transition={{
-              pathLength: { duration: 0.95, delay: 0.95, ease: 'easeInOut' },
-              opacity: { duration: 0.01, delay: 1.9 },
+              pathLength: { duration: 0.5, delay: 0.45, ease: 'easeInOut' },
+              opacity: { duration: 0.05, delay: 0.95 },
             }}
           />
 
           <motion.g
             style={{ transformOrigin: '50px 50px' }}
             initial={{ scale: 0.94 }}
-            animate={{ scale: [0.94, 1, 1.1, 1, 1, 1.16, 0.97, 1.07, 1] }}
+            animate={{ scale: [0.94, 1, 1.08, 1, 1, 1.12, 0.98, 1.05, 1] }}
             transition={{
-              duration: 2.3,
-              delay: 1.9,
+              duration: 0.9,
+              delay: 0.95,
               times: [0, 0.13, 0.2, 0.27, 0.36, 0.42, 0.48, 0.54, 0.62],
               ease: 'easeInOut',
             }}
@@ -152,7 +150,7 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
               fill="url(#birthdayTransitionHeart)"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.45, delay: 1.9, ease: 'easeOut' }}
+              transition={{ duration: 0.25, delay: 0.95, ease: 'easeOut' }}
             />
 
             <motion.ellipse
@@ -164,7 +162,7 @@ export default function BirthdayTransition({ onNavigate, onComplete, label = 'Pr
               transform="rotate(-22 33 31)"
               initial={{ opacity: 0 }}
               animate={{ opacity: 0.45 }}
-              transition={{ duration: 0.4, delay: 2.1 }}
+              transition={{ duration: 0.2, delay: 1.0 }}
             />
           </motion.g>
         </motion.svg>

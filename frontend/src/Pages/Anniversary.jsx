@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { createAnniversaryGift, uploadAnniversaryPhotos, uploadAnniversaryVoice } from '../api/anniversary'
 import { playChime, playClick, playPop, playTick } from '../utils/sfx'
 import { useNavigationGuard } from '../components/navigationGuardContext'
+import { warmBackend } from '../utils/apiWarmup'
 
 const SPARKS = Array.from({ length: 14 }).map((_, i) => ({
   id: i,
@@ -321,6 +322,9 @@ export default function Anniversary() {
   )
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+
+  // Wake a sleeping API while the visitor fills in the gift, so locking is instant.
+  useEffect(() => { warmBackend() }, [])
 
   // Persist draft (step + form + hint/pinLength) so reload keeps the same step
   useEffect(() => {
@@ -682,36 +686,37 @@ export default function Anniversary() {
     setIsSaving(true)
     setSaveError('')
     try {
-      let uploadedMemories = []
-      if (memories.length) {
-        const uploaded = await uploadAnniversaryPhotos(memories.map((m) => m.file))
-        uploadedMemories = uploaded.map((p) => ({ url: p.url, filename: p.filename }))
-      }
-
-      let beforePhoto = null
-      let afterPhoto = null
-      if (beforeFile) {
-        const [uploaded] = await uploadAnniversaryPhotos([beforeFile])
-        beforePhoto = { url: uploaded.url, filename: uploaded.filename }
-      }
-      if (afterFile) {
-        const [uploaded] = await uploadAnniversaryPhotos([afterFile])
-        afterPhoto = { url: uploaded.url, filename: uploaded.filename }
-      }
-
-      let voiceNote = { url: '', filename: '', mimeType: '', durationSeconds: 0 }
+      let voiceFile = null
+      let voiceMime = ''
       if (voiceBlobRef.current) {
-        const mime = voiceMimeRef.current || voiceBlobRef.current.type || 'audio/webm'
-        const ext = mime.includes('mp4') || mime.includes('m4a') ? 'm4a' : mime.includes('ogg') ? 'ogg' : mime.includes('wav') ? 'wav' : 'webm'
-        const file = new File([voiceBlobRef.current], `voice-note.${ext}`, { type: mime })
-        const uploadedVoice = await uploadAnniversaryVoice(file, recordSeconds)
-        voiceNote = {
-          url: uploadedVoice.url,
-          filename: uploadedVoice.filename,
-          mimeType: uploadedVoice.mimeType || mime,
-          durationSeconds: recordSeconds,
-        }
+        voiceMime = voiceMimeRef.current || voiceBlobRef.current.type || 'audio/webm'
+        const ext = voiceMime.includes('mp4') || voiceMime.includes('m4a') ? 'm4a' : voiceMime.includes('ogg') ? 'ogg' : voiceMime.includes('wav') ? 'wav' : 'webm'
+        voiceFile = new File([voiceBlobRef.current], `voice-note.${ext}`, { type: voiceMime })
       }
+
+      // Fire all uploads in parallel so locking doesn't wait for each round-trip.
+      const [memoriesResult, beforeResult, afterResult, voiceResult] = await Promise.all([
+        memories.length ? uploadAnniversaryPhotos(memories.map((m) => m.file)) : Promise.resolve([]),
+        beforeFile ? uploadAnniversaryPhotos([beforeFile]) : Promise.resolve(null),
+        afterFile ? uploadAnniversaryPhotos([afterFile]) : Promise.resolve(null),
+        voiceFile ? uploadAnniversaryVoice(voiceFile, recordSeconds) : Promise.resolve(null),
+      ])
+
+      const uploadedMemories = memoriesResult.map((p) => ({ url: p.url, filename: p.filename }))
+      const beforePhoto = beforeResult?.[0]
+        ? { url: beforeResult[0].url, filename: beforeResult[0].filename }
+        : null
+      const afterPhoto = afterResult?.[0]
+        ? { url: afterResult[0].url, filename: afterResult[0].filename }
+        : null
+      const voiceNote = voiceResult
+        ? {
+            url: voiceResult.url,
+            filename: voiceResult.filename,
+            mimeType: voiceResult.mimeType || voiceMime,
+            durationSeconds: recordSeconds,
+          }
+        : { url: '', filename: '', mimeType: '', durationSeconds: 0 }
 
       const gift = await createAnniversaryGift({
         coupleName: form.couple,

@@ -2,6 +2,8 @@ import { Link, useNavigate } from "react-router-dom"
 import { CiGift } from "react-icons/ci"
 import { useBirthdayLaunch } from "./birthdayLaunchContext"
 import { useNavigationGuard } from "./navigationGuardContext"
+import { prefetchPage } from "../utils/prefetch"
+import { warmBackend } from "../utils/apiWarmup"
 
 const links = ["Gifts", "How it works", "Help"]
 
@@ -59,6 +61,8 @@ const Navbar = () => {
 
             <button
               type="button"
+              onMouseEnter={() => { prefetchPage('/birthday'); warmBackend() }}
+              onFocus={() => { prefetchPage('/birthday'); warmBackend() }}
               onClick={guarded(launchBirthday)}
               className="rounded-lg bg-pink-600 px-4 py-2.5 text-sm font-semibold tracking-wide text-white shadow-sm transition-all hover:bg-pink-700 active:scale-95"
             >
@@ -90,6 +94,8 @@ const Navbar = () => {
               <Link
                 key={category}
                 to={to}
+                onMouseEnter={() => { prefetchPage(to); warmBackend() }}
+                onFocus={() => { prefetchPage(to); warmBackend() }}
                 onClick={onClick}
                 className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-pink-50 px-3.5 py-2 transition-colors hover:bg-pink-100"
               >

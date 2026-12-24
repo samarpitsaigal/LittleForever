@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { assetUrl, getAnniversaryGift, unlockAnniversaryGift } from '../api/anniversary'
+import { useGiftInfo } from '../hooks/useGiftInfo'
 import BirthdayTransition from '../components/BirthdayTransition'
 import MagicHoldGate from '../components/MagicHoldGate'
 import { playChime, playClick, playTick } from '../utils/sfx'
@@ -2058,7 +2059,7 @@ export default function AnniversaryGiftView() {
   const navigate = useNavigate()
 
   const [code, setCode] = useState('')
-  const [lookup, setLookup] = useState({ slug: null, info: null, error: '' })
+  const { info, error: loadError, loaded, markSettled } = useGiftInfo('anniversary', slug, getAnniversaryGift)
   const [enteredPin, setEnteredPin] = useState('')
   const [pinError, setPinError] = useState('')
   const [shake, setShake] = useState(false)
@@ -2068,19 +2069,7 @@ export default function AnniversaryGiftView() {
   const [unlocked, setUnlocked] = useState(false)
   const [giftOpened, setGiftOpened] = useState(false)
 
-  const info = lookup.slug === slug ? lookup.info : null
-  const loadError = lookup.slug === slug ? lookup.error : ''
-  const isLoading = Boolean(slug) && lookup.slug !== slug
   const pinLength = info?.pinLength ?? 4
-
-  useEffect(() => {
-    if (!slug) return undefined
-    let active = true
-    getAnniversaryGift(slug)
-      .then((gift) => { if (active) setLookup({ slug, info: gift, error: '' }) })
-      .catch((err) => { if (active) setLookup({ slug, info: null, error: err.message || 'This gift could not be found.' }) })
-    return () => { active = false }
-  }, [slug])
 
   const handleCodeSubmit = (event) => {
     event.preventDefault()
@@ -2102,6 +2091,7 @@ export default function AnniversaryGiftView() {
     setIsUnlocking(true)
     try {
       const gift = await unlockAnniversaryGift(slug, enteredPin)
+      markSettled()
       playChime()
       setRevealedData(gift)
       setGiftOpened(false)
@@ -2120,18 +2110,7 @@ export default function AnniversaryGiftView() {
   const openGift = useCallback(() => setGiftOpened(true), [])
   const finishCelebration = useCallback(() => setCelebrating(false), [])
 
-  if (isLoading) {
-    return (
-      <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] px-6">
-        <div className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full bg-[#F3C9D4]/60 blur-3xl" />
-        <motion.p className="relative text-sm font-medium text-[#7A3B4A]" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}>
-          Fetching your gift...
-        </motion.p>
-      </div>
-    )
-  }
-
-  if (!slug || loadError) {
+  if (!slug || (loaded && loadError && !info)) {
     return (
       <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] px-6 py-16">
         <div className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full bg-[#F3C9D4]/60 blur-3xl" />

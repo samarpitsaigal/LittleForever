@@ -22,7 +22,7 @@ export async function createAnniversary(req, res) {
     pinHint,
   } = req.body
 
-  const { pinHash, pinSalt } = AnniversaryGift.hashPin(pin)
+  const { pinHash, pinSalt } = await AnniversaryGift.hashPin(pin)
 
   let gift = null
   let lastError = null
@@ -107,6 +107,8 @@ export async function getAnniversaryById(req, res) {
 
 export async function getAnniversaryBySlug(req, res) {
   const gift = await AnniversaryGift.findOne({ slug: req.params.slug })
+    .select('slug coupleName partnerName security.pinLength security.hint status createdAt')
+    .lean()
   if (!gift) {
     return res.status(404).json({ success: false, message: 'Anniversary gift not found' })
   }
@@ -136,13 +138,16 @@ export async function unlockAnniversary(req, res) {
   if (!gift) {
     return res.status(404).json({ success: false, message: 'Anniversary gift not found' })
   }
-  if (!gift.matchPin(String(pin))) {
+  if (!(await gift.matchPin(String(pin)))) {
     return res.status(401).json({ success: false, message: 'Incorrect pass. Please try again.' })
   }
 
   gift.unlockCount += 1
   gift.status = 'completed'
-  await gift.save()
+  await AnniversaryGift.updateOne(
+    { _id: gift._id },
+    { $inc: { unlockCount: 1 }, $set: { status: 'completed' } }
+  )
 
   res.json({ success: true, data: gift.toJSON() })
 }
@@ -162,7 +167,7 @@ export async function updateAnniversary(req, res) {
   }
 
   if (pinData) {
-    const { pinHash, pinSalt } = AnniversaryGift.hashPin(pinData.pin)
+    const { pinHash, pinSalt } = await AnniversaryGift.hashPin(pinData.pin)
     gift.security.pinHash = pinHash
     gift.security.pinSalt = pinSalt
     gift.security.pinLength = pinData.pinLength

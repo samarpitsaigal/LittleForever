@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useBirthdayLaunch } from './birthdayLaunchContext'
 import { useNavigationGuard } from './navigationGuardContext'
+import { prefetchPage } from '../utils/prefetch'
+import { warmBackend } from '../utils/apiWarmup'
 
 const previewImages = [
   'birthdayy.jpeg',
@@ -149,6 +151,8 @@ const Ocassion = () => {
             <Link
               key={item.name}
               to={to}
+              onMouseEnter={() => { prefetchPage(to); warmBackend() }}
+              onFocus={() => { prefetchPage(to); warmBackend() }}
               onClick={onClick}
               className={`group block cursor-pointer rounded-2xl bg-[#faf9f5] p-3 shadow-sm transition-all duration-300 ease-out transform-gpu hover:scale-[1.03] hover:shadow-2xl ${item.tilt}`}
             >

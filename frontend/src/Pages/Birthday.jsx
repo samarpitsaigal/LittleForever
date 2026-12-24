@@ -6,6 +6,7 @@ import { assetUrl, createGift, unlockGift, uploadPhotos } from '../api/birthday'
 import BirthdayTransition from '../components/BirthdayTransition';
 import { useNavigationGuard } from '../components/navigationGuardContext';
 import { playChime, playClick, playPop, playTick } from '../utils/sfx';
+import { warmBackend } from '../utils/apiWarmup';
 
 const STEPS = [
   { num: '01', label: 'The star' },
@@ -2232,6 +2233,9 @@ export default function Birthday() {
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [revealedData, setRevealedData] = useState(null);
   const [celebrating, setCelebrating] = useState(false);
+
+  // Wake a sleeping API while the visitor fills in the gift, so locking is instant.
+  useEffect(() => { warmBackend() }, []);
 
   // Persist draft (step + form + cake + pass settings) so reload keeps the same step
   useEffect(() => {
