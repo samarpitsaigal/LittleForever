@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { assetUrl, createGift, unlockGift, uploadPhotos } from '../api/birthday';
 import BirthdayTransition from '../components/BirthdayTransition';
+import BirthdayCake from '../components/BirthdayCake';
 import SealLoader from '../components/SealLoader';
 import { useNavigationGuard } from '../components/navigationGuardContext';
 import { playChime, playClick, playPop, playTick } from '../utils/sfx';
@@ -1765,122 +1766,8 @@ function FinaleScene({ theirName, yourName }) {
   );
 }
 
-function CakeScene({ cake }) {
-  const [blown, setBlown] = useState(false);
-  const [cream, setCream] = useState(false);
-  const [candles, setCandles] = useState(false);
-
-  useEffect(() => {
-    const creamTimer = window.setTimeout(() => setCream(true), 1300);
-    const candleTimer = window.setTimeout(() => setCandles(true), 2100);
-    return () => {
-      window.clearTimeout(creamTimer);
-      window.clearTimeout(candleTimer);
-    };
-  }, []);
-
-  return (
-    <>
-      <motion.p
-        variants={childVariants}
-        className="text-xs font-semibold uppercase tracking-[0.35em] text-[#A61731]"
-      >
-        Make a wish
-      </motion.p>
-
-      <div className="relative mx-auto mt-6 flex h-[260px] w-full max-w-lg items-center justify-center">
-        <motion.div
-          initial={{ y: -340, opacity: 0, rotate: -12 }}
-          animate={{ y: [-340, 0, -26, 0], opacity: [0, 1, 1, 1], rotate: [-12, 2, -1, 0] }}
-          transition={{ duration: 1.15, times: [0, 0.62, 0.82, 1], ease: 'easeOut' }}
-          className="relative will-change-transform"
-        >
-          <motion.div
-            animate={{ y: [0, -7, 0] }}
-            transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-            className="drop-shadow-[0_18px_24px_rgba(200,30,76,0.18)]"
-          >
-            <CakeArt
-              variant={cake?.id}
-              className="h-56 w-56 sm:h-64 sm:w-64"
-              blown={blown}
-              cream={cream}
-              candles={candles}
-            />
-          </motion.div>
-
-          {[
-            [-112, -72],
-            [104, -84],
-            [-96, 54],
-            [112, 42],
-            [0, -120],
-          ].map(([x, y], i) => (
-            <motion.span
-              key={i}
-              className="pointer-events-none absolute left-1/2 top-1/2 text-lg"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: [0, 1, 0], scale: [0.5, 1.15, 0.5] }}
-              transition={{
-                duration: 2.4 + (i % 3) * 0.5,
-                repeat: Infinity,
-                delay: 1.2 + i * 0.4,
-                ease: 'easeInOut',
-              }}
-              style={{ x, y }}
-              aria-hidden="true"
-            >
-              ✨
-            </motion.span>
-          ))}
-        </motion.div>
-      </div>
-
-      <motion.h2
-        variants={childVariants}
-        className="mt-2 font-serif text-4xl font-bold tracking-tight text-[#1E1E1E] sm:text-5xl"
-      >
-        {cake?.name || 'Birthday Cake'}
-      </motion.h2>
-
-      {cake?.note && (
-        <motion.p variants={childVariants} className="mt-3 text-base text-[#6E6365]">
-          {cake.note}
-        </motion.p>
-      )}
-
-      <AnimatePresence>
-        {candles && (
-          <motion.div
-            key="blow"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
-            className="mt-6"
-          >
-            <button
-              type="button"
-              onClick={() => setBlown((b) => !b)}
-              className="inline-flex items-center gap-2 rounded-full border border-[#E7B8C5] bg-white/80 px-5 py-2.5 text-sm font-semibold text-[#A61731] shadow-sm backdrop-blur-sm transition-all hover:bg-white active:scale-95"
-            >
-              {blown ? 'Relight the candles 🕯️' : 'Blow the candles 🎂'}
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {blown && (
-        <motion.p
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mt-3 text-sm font-medium text-[#A61731]"
-        >
-          Wish made — may it come true ✨
-        </motion.p>
-      )}
-    </>
-  );
+function CakeScene() {
+  return <BirthdayCake />;
 }
 
 function photoSrc(photo) {
@@ -2468,18 +2355,6 @@ function GiftReveal({ data }) {
   const current = scenes[index];
   const isLast = index === sceneCount - 1;
 
-  useEffect(() => {
-    if (!opened) return undefined;
-    if (current.id !== 'cake') return undefined;
-    if (index >= sceneCount - 1) return undefined;
-
-    const timer = window.setTimeout(() => {
-      setIndex((i) => Math.min(i + 1, sceneCount - 1));
-    }, 5800);
-
-    return () => window.clearTimeout(timer);
-  }, [opened, index, sceneCount, current.id]);
-
   const nextLabel = isLast
     ? 'Watch again'
     : current.id === 'arrow'
@@ -2497,7 +2372,7 @@ function GiftReveal({ data }) {
         return <GiftIntroScene onNext={goNext} theirName={theirName} />;
 
       case 'cake':
-        return <CakeScene cake={cake} />;
+        return <CakeScene />;
 
       case 'balloons':
         return <BalloonScene messages={filledBalloons} />;
@@ -2518,7 +2393,7 @@ function GiftReveal({ data }) {
   };
 
   return (
-    <div className={`relative flex w-full flex-col overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] ${current.id === 'letter' ? 'h-[100svh]' : 'min-h-screen'}`}>
+    <div className={`relative flex w-full flex-col overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] ${current.id === 'letter' || current.id === 'cake' ? 'h-[100svh]' : 'min-h-screen'}`}>
       <Confetti />
       <FloatingDecor />
       <GiftSideDecor name={theirName} />
@@ -2551,8 +2426,8 @@ function GiftReveal({ data }) {
       </div>
 
       {/* Scene stage */}
-      <div className="relative z-10 flex flex-1 items-center justify-center px-6 py-6">
-        <div className="w-full max-w-2xl">
+      <div className={`relative z-10 flex flex-1 items-center justify-center ${current.id === 'cake' ? 'min-h-0 px-0 py-0' : 'px-6 py-6'}`}>
+        <div className={`w-full ${current.id === 'cake' ? 'max-w-full' : 'max-w-2xl'}`}>
           <AnimatePresence mode="wait">
             <motion.div
               key={current.id}
@@ -2569,7 +2444,7 @@ function GiftReveal({ data }) {
       </div>
 
       {/* Controls */}
-      <div className="relative z-10 mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-6 pb-10">
+      <div className={`relative z-10 mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-6 ${current.id === 'cake' ? 'pb-5' : 'pb-10'}`}>
         <button
           type="button"
           onClick={goPrev}

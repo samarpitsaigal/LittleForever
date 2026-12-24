@@ -1,0 +1,654 @@
+.cake-overlay {
+  --cake-scale: 0.85;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  overflow: hidden;
+  isolation: isolate;
+  animation: fadeInOverlay 0.8s ease-out forwards;
+}
+
+@keyframes fadeInOverlay {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Floating Particles */
+.particles-container {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.particle {
+  position: absolute;
+  bottom: -30px;
+  animation: floatUp linear infinite;
+  opacity: 0;
+  z-index: 0;
+}
+
+.particle.heart {
+  color: #e86a8a;
+  text-shadow: 0 0 14px rgba(232, 106, 138, 0.55);
+}
+
+.particle.spark {
+  background: radial-gradient(circle, #fff6d6, #f4b860 65%, #e86a8a);
+  border-radius: 50%;
+  box-shadow: 0 0 12px 3px rgba(246, 193, 143, 0.7);
+}
+
+@keyframes floatUp {
+  0% { transform: translateY(0) scale(0.7) rotate(0deg); opacity: 0; }
+  15% { opacity: 0.85; }
+  85% { opacity: 0.6; }
+  100% { transform: translateY(-85vh) scale(1.25) rotate(28deg); opacity: 0; }
+}
+
+/* Heading */
+.cake-heading {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  margin-bottom: 0.25rem;
+}
+
+.cake-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #a61731, #e86a8a, #d99b6c);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.cake-title {
+  margin-top: 0.45rem;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(1.6rem, 4vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(120deg, #9e1239 0%, #c81e4c 38%, #e86a8a 68%, #d99b6c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Wrapper & Ambient Glow */
+.cake-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block: calc((var(--cake-scale) - 1) * 215px);
+  transform: scale(var(--cake-scale));
+  animation: popInCake 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 2;
+}
+
+@keyframes popInCake {
+  from { transform: scale(calc(var(--cake-scale) * 0.6)); opacity: 0; }
+  to { transform: scale(var(--cake-scale)); opacity: 1; }
+}
+
+.warm-glow {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: 520px;
+  height: 520px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 214, 150, 0.55) 0%, rgba(255, 170, 150, 0.28) 40%, rgba(232, 106, 138, 0.08) 65%, transparent 80%);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  z-index: -1;
+}
+
+.cake-wrapper.glow-active .warm-glow {
+  opacity: 1;
+  animation: pulseGlow 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulseGlow {
+  from { transform: translate(-50%, -50%) scale(0.95); opacity: 0.85; }
+  to { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+}
+
+/* Twinkling Glints */
+.cake-glint {
+  position: absolute;
+  color: #e8b07a;
+  font-size: 18px;
+  text-shadow: 0 0 12px rgba(255, 214, 150, 0.9);
+  pointer-events: none;
+  animation: twinkle 2.6s ease-in-out infinite;
+}
+
+.glint-one { top: 8%; left: 8%; animation-delay: 0s; }
+.glint-two { top: 22%; right: 7%; font-size: 14px; animation-delay: 0.9s; }
+.glint-three { bottom: 22%; left: 12%; font-size: 13px; animation-delay: 1.6s; }
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.75) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.25) rotate(25deg); }
+}
+
+/* Cake Tiers */
+.cake {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  filter: drop-shadow(0 24px 26px rgba(150, 60, 85, 0.22));
+}
+
+.tier {
+  position: relative;
+  border-radius: 14px 14px 8px 8px;
+  overflow: visible;
+  box-shadow:
+    inset -18px 0 26px rgba(120, 40, 65, 0.16),
+    inset 14px 0 24px rgba(255, 255, 255, 0.45),
+    inset 0 -6px 12px rgba(120, 40, 65, 0.12),
+    0 8px 18px -8px rgba(150, 60, 85, 0.25);
+}
+
+.tier-shine {
+  position: absolute;
+  top: 8px;
+  left: 10%;
+  width: 36%;
+  height: 45%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+.tier-top {
+  width: 150px;
+  height: 72px;
+  background:
+    radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.65), transparent 55%),
+    linear-gradient(180deg, #fff2f5 0%, #fbd7e0 45%, #f2b8c8 100%);
+  z-index: 4;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+}
+
+.tier-mid {
+  width: 215px;
+  height: 82px;
+  background:
+    radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.55), transparent 55%),
+    linear-gradient(180deg, #f8fbec 0%, #d8eee3 42%, #f7dfbe 100%);
+  z-index: 3;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+.tier-bot {
+  width: 290px;
+  height: 100px;
+  background:
+    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.55), transparent 55%),
+    linear-gradient(180deg, #fff0f2 0%, #f9d5c8 38%, #efb6c1 72%, #e29dad 100%);
+  z-index: 2;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+/* Gold rim on the top tier */
+.top-tier-rim {
+  width: 146px;
+  height: 10px;
+  margin: -6px 0 -5px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fff8ee 0%, #f0c48e 55%, #b8784e 100%);
+  box-shadow: 0 2px 6px rgba(150, 60, 85, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.8);
+  z-index: 5;
+}
+
+/* Icing drips along the top tier */
+.icing-drips {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 100%;
+  height: 22px;
+  display: flex;
+  justify-content: space-around;
+  z-index: 1;
+}
+
+.icing-drips i {
+  display: block;
+  width: 20px;
+  height: 12px;
+  background: linear-gradient(180deg, #fffdf9, #fff0e2);
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 3px 5px -2px rgba(150, 60, 85, 0.25);
+}
+
+.icing-drips i:nth-child(2) { height: 18px; }
+.icing-drips i:nth-child(4) { height: 16px; }
+
+/* Delicate ribbon with a bow on the middle tier */
+.ribbon-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  height: 12px;
+  background: linear-gradient(180deg, #e86a8a 0%, #c81e4c 55%, #a61731 100%);
+  box-shadow: 0 2px 5px rgba(120, 40, 65, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+  z-index: 2;
+}
+
+.ribbon-bow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+}
+
+.ribbon-bow::before,
+.ribbon-bow::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 14px;
+  height: 16px;
+  border: 4px solid #d83a65;
+  border-radius: 50% 40% 40% 50%;
+  box-shadow: 0 2px 4px rgba(120, 40, 65, 0.3);
+}
+
+.ribbon-bow::before { left: 0; transform: rotate(14deg); }
+.ribbon-bow::after { right: 0; transform: rotate(-14deg) scaleX(-1); }
+
+/* Pearl beads & piped cream rosettes */
+.pearl-row,
+.rosette-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-around;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.pearl-row {
+  bottom: 3px;
+}
+
+.pearl-row i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #fffdf9, #f3d9b2 65%, #d6a878 100%);
+  box-shadow: 0 1px 3px rgba(120, 40, 65, 0.28);
+}
+
+.rosette-row {
+  bottom: -4px;
+}
+
+.rosette-row i {
+  width: 22px;
+  height: 14px;
+  border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(circle at 40% 30%, #fffdf9 0%, #fff0e2 60%, #f1d3b8 100%);
+  box-shadow: inset 0 -2px 3px rgba(166, 23, 49, 0.12), 0 3px 6px -2px rgba(150, 60, 85, 0.28);
+}
+
+/* Sprinkles */
+.sprinkles {
+  position: absolute;
+  inset: 16px 12px auto;
+  height: 28px;
+  pointer-events: none;
+}
+
+.sprinkles i {
+  position: absolute;
+  width: 7px;
+  height: 3px;
+  border-radius: 4px;
+  display: block;
+  box-shadow: 0 1px 2px rgba(120, 40, 65, 0.18);
+}
+
+.sprinkles i:nth-child(1) { left: 8%; top: 6px; background: #e86a8a; transform: rotate(22deg); }
+.sprinkles i:nth-child(2) { left: 26%; top: 18px; background: #e8b07a; transform: rotate(-30deg); }
+.sprinkles i:nth-child(3) { left: 44%; top: 4px; background: #9b6bb5; transform: rotate(40deg); }
+.sprinkles i:nth-child(4) { left: 62%; top: 16px; background: #6ab89a; transform: rotate(-18deg); }
+.sprinkles i:nth-child(5) { left: 82%; top: 8px; background: #e86a8a; transform: rotate(26deg); }
+.sprinkles i:nth-child(6) { left: 72%; top: 24px; background: #e8b07a; transform: rotate(-35deg); }
+.sprinkles i:nth-child(7) { left: 16%; top: 24px; background: #6ab89a; transform: rotate(15deg); }
+
+/* Frosting Swags & Scallops */
+.frosting-swags {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-around;
+  width: 100%;
+  padding-top: 4px;
+}
+
+.frosting-swags span {
+  width: 34px;
+  height: 22px;
+  background: linear-gradient(180deg, #fffdf9 0%, #fff3e6 100%);
+  border-bottom: 5px solid #fff6ea;
+  border-radius: 0 0 50% 50%;
+  box-shadow: 0 5px 8px -4px rgba(150, 60, 85, 0.35), inset 0 -3px 4px rgba(232, 176, 122, 0.25);
+}
+
+.tier-mid .frosting-swags span {
+  width: 38px;
+  height: 24px;
+}
+
+.tier-bot .frosting-swags span {
+  width: 42px;
+  height: 26px;
+}
+
+.scallop-border {
+  position: absolute;
+  bottom: -7px;
+  left: 0;
+  width: 100%;
+  height: 14px;
+  background-image: radial-gradient(circle at 9px 6px, #fff7ed 6.5px, transparent 7.5px);
+  background-size: 18px 14px;
+  filter: drop-shadow(0 3px 3px rgba(150, 60, 85, 0.22));
+}
+
+/* Berry Drips */
+.berry-drip {
+  position: absolute;
+  top: -2px;
+  width: 44px;
+  height: 34px;
+  background: linear-gradient(180deg, #8c4fb5 0%, #6a3d9a 65%, #562e80 100%);
+  border-radius: 4px 4px 20px 20px;
+  box-shadow: inset 0 -5px 8px rgba(0, 0, 0, 0.22), 0 4px 8px -3px rgba(86, 46, 128, 0.45);
+  z-index: 3;
+}
+
+.berry-drip::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  width: 8px;
+  height: 18px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.berry-drip.left { left: 18px; }
+.berry-drip.right { right: 18px; }
+
+/* Candles */
+.candles-row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  z-index: 6;
+}
+
+.top-candles {
+  margin-bottom: -4px;
+}
+
+.mid-candles,
+.bot-candles {
+  position: absolute;
+  justify-content: space-between;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.mid-candles { top: 68px; width: 215px; padding: 0 12px; }
+.bot-candles { top: 150px; width: 290px; padding: 0 14px; }
+
+.candle {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.candle-halo {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 110, 0.6), transparent 70%);
+  pointer-events: none;
+  animation: haloPulse 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes haloPulse {
+  from { opacity: 0.65; transform: translateX(-50%) scale(0.9); }
+  to { opacity: 1; transform: translateX(-50%) scale(1.15); }
+}
+
+.wax {
+  width: 10px;
+  height: 42px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #fff8ee 0px,
+    #fff8ee 6px,
+    #e87a99 6px,
+    #e87a99 12px
+  );
+  border-radius: 4px 4px 1px 1px;
+  border: 1px solid rgba(200, 30, 76, 0.14);
+  box-shadow: inset -2px 0 3px rgba(166, 23, 49, 0.18), 0 0 8px rgba(255, 224, 178, 0.6);
+}
+
+.center-candle .wax {
+  height: 50px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #fff8ee 0px,
+    #fff8ee 6px,
+    #e8b07a 6px,
+    #e8b07a 12px
+  );
+}
+
+.wick {
+  width: 2px;
+  height: 6px;
+  background: #3b2b2b;
+  border-radius: 2px;
+}
+
+.candle-foot {
+  width: 16px;
+  height: 4px;
+  margin-top: -1px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fff3dc, #d9a26f);
+  box-shadow: 0 1px 3px rgba(150, 60, 85, 0.3);
+}
+
+/* Flames */
+.flame {
+  position: relative;
+  width: 14px;
+  height: 28px;
+  background: radial-gradient(ellipse at 50% 85%, #ffffff 0%, #fff2a6 25%, #ffc44d 55%, #ff7b33 80%, #e8432c 100%);
+  border-radius: 50% 50% 30% 30% / 65% 65% 35% 35%;
+  box-shadow:
+    0 0 18px 5px rgba(255, 193, 7, 0.75),
+    0 0 36px 12px rgba(255, 140, 60, 0.4);
+  transform-origin: bottom center;
+  margin-bottom: -1px;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+.flame-core {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 6px;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 40% 40%;
+  background: linear-gradient(180deg, #ffffff, #fff7c2);
+  filter: blur(0.5px);
+}
+
+.flame.lit {
+  animation: flicker 0.75s infinite alternate ease-in-out;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.flame.extinguished {
+  opacity: 0;
+  transform: scale(0) translateY(-10px);
+  box-shadow: none;
+}
+
+@keyframes flicker {
+  0% { transform: scale(1, 1) rotate(-3deg); }
+  50% { transform: scale(0.94, 1.1) rotate(3deg); }
+  100% { transform: scale(1.05, 0.96) rotate(-2deg); }
+}
+
+/* Cake Stand */
+.cake-stand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -2px;
+  z-index: 1;
+}
+
+.stand-plate {
+  width: 330px;
+  height: 22px;
+  background: linear-gradient(180deg, #fff6e8 0%, #e8b07a 42%, #b8784e 100%);
+  border-radius: 50%;
+  box-shadow: 0 10px 22px rgba(120, 60, 40, 0.28), inset 0 2px 4px rgba(255, 255, 255, 0.75);
+}
+
+.stand-rim {
+  width: 310px;
+  height: 10px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #d99b6c, #a96845);
+  opacity: 0.75;
+}
+
+.stand-stem {
+  width: 36px;
+  height: 48px;
+  background: linear-gradient(90deg, #b8784e 0%, #f6d5a8 48%, #a96845 100%);
+  box-shadow: 0 6px 14px rgba(120, 60, 40, 0.2);
+}
+
+.stand-base {
+  width: 130px;
+  height: 16px;
+  background: linear-gradient(180deg, #f6d5a8 0%, #c98a5f 55%, #9b5e3c 100%);
+  border-radius: 50%;
+  box-shadow: 0 8px 18px rgba(120, 60, 40, 0.3);
+}
+
+/* Action Button */
+.action-btn {
+  position: relative;
+  overflow: hidden;
+  margin-top: 30px;
+  padding: 13px 30px;
+  border: 1.5px solid rgba(255, 255, 255, 0.8);
+  border-radius: 999px;
+  background: linear-gradient(120deg, #c81e4c 0%, #e86a8a 55%, #e8b07a 100%);
+  color: #fff;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 12px 28px -8px rgba(200, 30, 76, 0.55);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  z-index: 10;
+}
+
+.action-btn-glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.6s ease;
+}
+
+.action-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 16px 34px -8px rgba(200, 30, 76, 0.65);
+}
+
+.action-btn:hover .action-btn-glow {
+  transform: translateX(100%);
+}
+
+@media (max-width: 600px) {
+  .cake-overlay {
+    --cake-scale: 0.66;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .action-btn {
+    margin-top: 20px;
+    font-size: 0.9rem;
+    padding: 11px 22px;
+  }
+}
+
+@media (max-height: 720px) {
+  .cake-overlay {
+    --cake-scale: 0.68;
+  }
+
+  .cake-title {
+    font-size: 1.5rem;
+  }
+
+  .action-btn {
+    margin-top: 14px;
+    padding: 10px 22px;
+  }
+}
+
+@media (max-width: 600px) and (max-height: 720px) {
+  .cake-overlay {
+    --cake-scale: 0.56;
+  }
+}
