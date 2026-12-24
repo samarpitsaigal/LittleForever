@@ -77,7 +77,7 @@ const Hero = () => {
         <img
           src="hero1.jpeg"
           alt="Birthday gift preview"
-          className="h-[360px] w-[72%] max-w-[300px] rotate-[10deg] rounded-3xl border-4 border-pink-300 object-cover shadow-2xl ring-1 ring-pink-100 sm:h-[420px] sm:w-[45%] sm:max-w-[260px]"
+          className="h-[400px] w-[75%] max-w-[300px] rotate-[10deg] rounded-3xl border-4 border-pink-300 object-cover shadow-2xl ring-1 ring-pink-100 sm:h-[420px] sm:w-[45%] sm:max-w-[260px]"
         />
       </div>
     </section>
