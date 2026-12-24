@@ -15,7 +15,7 @@ const Hero = () => {
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-pink-500">
             Their name
           </p>
-          <h2 className="mt-1 text-3xl font-bold text-gray-900">Ananya</h2>
+          <h2 className="mt-1 text-3xl font-bold text-gray-900">Ishita</h2>
         </div>
 
         <div className="border-t-2 border-dotted border-pink-300" />
@@ -42,14 +42,14 @@ const Hero = () => {
           <div className="group [perspective:1200px]">
             <div className="relative rounded-2xl shadow-xl transition-transform duration-700 ease-out [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)]">
               {/* Front */}
-              <div className="rounded-2xl border border-pink-100 bg-white px-6 py-5 [backface-visibility:hidden]">
+              <div className="rounded-2xl border border-pink-100 bg-white px-5 py-4 [backface-visibility:hidden]">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-pink-400">
                   For
                 </p>
-                <h3 className="animate-gradient-x bg-gradient-to-r from-pink-500 via-rose-500 to-purple-500 bg-[length:200%_auto] bg-clip-text text-2xl font-extrabold text-transparent">
-                  Ananya
+                <h3 className="animate-gradient-x bg-gradient-to-r from-pink-500 via-rose-500 to-purple-500 bg-[length:100%_auto] bg-clip-text text-2xl font-extrabold text-transparent">
+                  Ishita
                 </h3>
-                <p className="animate-gradient-x bg-gradient-to-r from-gray-500 via-pink-500 to-gray-500 bg-[length:200%_auto] bg-clip-text text-sm italic text-transparent">
+                <p className="animate-gradient-x bg-gradient-to-r from-gray-500 via-pink-500 to-gray-500 bg-[length:100%_auto] bg-clip-text text-sm italic text-transparent">
                   with love, Vikki
                 </p>
               </div>
@@ -75,9 +75,9 @@ const Hero = () => {
         </div>
 
         <img
-          src="birthdayy.jpeg"
+          src="hero1.jpeg"
           alt="Birthday gift preview"
-          className="h-[360px] w-[72%] max-w-[300px] rotate-[10deg] rounded-3xl border-4 border-black object-cover shadow-2xl ring-1 ring-pink-100 sm:h-[420px] sm:w-[45%] sm:max-w-[260px]"
+          className="h-[360px] w-[72%] max-w-[300px] rotate-[10deg] rounded-3xl border-4 border-pink-300 object-cover shadow-2xl ring-1 ring-pink-100 sm:h-[420px] sm:w-[45%] sm:max-w-[260px]"
         />
       </div>
     </section>

@@ -9,7 +9,7 @@ const previewImages = [
   'birthday.jpeg',
   'Perposal.jpeg',
   'anniversary1.jpeg',
-  'apology.jpeg',
+  'apology1.jpeg',
 ]
 
 const steps = [
@@ -36,13 +36,6 @@ const occasions = [
     tilt: 'hover:-rotate-3 hover:-translate-y-2',
   },
   {
-    name: 'Perposal',
-    price: '₹199',
-    image: 'Perposal.jpeg',
-    description: 'Ten rooms of the two of you, opened one at a time.',
-    tilt: 'hover:rotate-2 hover:-translate-y-3',
-  },
-  {
     name: 'Anniversary',
     price: '₹199',
     image: 'anniversary1.jpeg',
@@ -55,6 +48,13 @@ const occasions = [
     image: 'apology1.jpeg',
     description: 'Your years together, as a timeline in gold.',
     tilt: 'hover:rotate-3 hover:-translate-y-2',
+  },
+  {
+    name: 'Perposal',
+    price: '₹199',
+    image: 'Perposal.jpeg',
+    description: 'Ten rooms of the two of you, opened one at a time.',
+    tilt: 'hover:rotate-2 hover:-translate-y-3',
   },
   {
     name: 'Apology',

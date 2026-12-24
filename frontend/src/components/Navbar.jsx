@@ -9,10 +9,10 @@ const links = ["Gifts", "How it works", "Help"]
 
 const categories = [
   "Birthday",
-  "Girl Friend",
   "Anniversary",
   "Apology",
-  "Photo puzzle",
+  "Proposal",
+  "Girl Friend",
   "Raksha Bandhan",
 ]
 
