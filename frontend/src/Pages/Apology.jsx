@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { createApologyGift, uploadApologyPhotos } from '../api/apology'
 import { useNavigationGuard } from '../components/navigationGuardContext'
+import SealLoader from '../components/SealLoader'
 import { playChime, playClick, playPop, playTick } from '../utils/sfx'
 
 const STEPS = [
@@ -106,6 +107,17 @@ export default function Apology() {
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [suggestionNotice, setSuggestionNotice] = useState('')
+  const [sealOpen, setSealOpen] = useState(false)
+  const [sealProgress, setSealProgress] = useState(0)
+  const [sealDone, setSealDone] = useState(false)
+  const sealTimersRef = useRef([])
+
+  useEffect(() => () => {
+    sealTimersRef.current.forEach((id) => {
+      window.clearTimeout(id)
+      window.clearInterval(id)
+    })
+  }, [])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -179,6 +191,14 @@ export default function Apology() {
 
   const lockGift = async () => {
     setIsSaving(true); setSaveError('')
+    setSealDone(false)
+    setSealProgress(4)
+    setSealOpen(true)
+    const progressTimer = window.setInterval(() => {
+      setSealProgress((prev) => (prev < 88 ? Math.min(88, prev + 3) : prev))
+    }, 140)
+    sealTimersRef.current.push(progressTimer)
+
     try {
       let uploadedPhotos = []
       if (photos.length) {
@@ -198,13 +218,22 @@ export default function Apology() {
         pinLength,
         pinHint: pinHint.trim(),
       })
+      window.clearInterval(progressTimer)
+      setSealProgress(100)
+      setSealDone(true)
       try { localStorage.removeItem(draftKey) } catch { /* ignore */ }
       playChime()
-      navigate(`/apology/gift/${gift.slug}`, { state: { owner: true } })
+      const navTimer = window.setTimeout(() => {
+        navigate(`/apology/gift/${gift.slug}`, { state: { owner: true } })
+      }, 1100)
+      sealTimersRef.current.push(navTimer)
     } catch (err) {
-      setSaveError(err.message || 'Something went wrong. Please try again.')
-    } finally {
+      window.clearInterval(progressTimer)
+      setSealOpen(false)
+      setSealDone(false)
+      setSealProgress(0)
       setIsSaving(false)
+      setSaveError(err.message || 'Something went wrong. Please try again.')
     }
   }
 
@@ -450,6 +479,7 @@ export default function Apology() {
           </div>
         </div>
       </main>
+      <SealLoader isOpen={sealOpen} progress={sealProgress} isDone={sealDone} />
     </div>
   )
 }

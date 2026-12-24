@@ -187,13 +187,14 @@ export default function KeyToHeartUnlock({ onUnlock }) {
     const drawMagicWaves = (w, h, time) => {
       const pNorm = progressRef.current / 100;
       const cy = h * 0.52;
-      const pulse = 1 + Math.sin(time * 0.045) * 0.08 + pNorm * 0.35;
+      // Slower, smoother pulse for a gentle breathing feel.
+      const pulse = 1 + Math.sin(time * 0.018) * 0.06 + pNorm * 0.35;
       const waves = [
-        { amp: (30 + pNorm * 28) * pulse, freq: 0.0085, speed: 0.055, width: 3.4, color: "rgba(255, 232, 185, 0.82)", blur: 28, phase: 0 },
-        { amp: (22 + pNorm * 20) * pulse, freq: 0.012, speed: -0.042, width: 2.4, color: "rgba(255, 170, 196, 0.72)", blur: 22, phase: 1.1 },
-        { amp: (38 + pNorm * 26) * pulse, freq: 0.0062, speed: 0.034, width: 1.8, color: "rgba(255, 210, 140, 0.55)", blur: 18, phase: 2.2 },
-        { amp: (16 + pNorm * 18) * pulse, freq: 0.016, speed: 0.062, width: 1.4, color: "rgba(255, 190, 215, 0.45)", blur: 14, phase: 0.6 },
-        { amp: (46 + pNorm * 22) * pulse, freq: 0.0045, speed: -0.028, width: 1.1, color: "rgba(255, 245, 220, 0.35)", blur: 12, phase: 1.8 },
+        { amp: (30 + pNorm * 28) * pulse, freq: 0.0085, speed: 0.022, width: 3.4, color: "rgba(255, 232, 185, 0.82)", blur: 28, phase: 0 },
+        { amp: (22 + pNorm * 20) * pulse, freq: 0.012, speed: -0.017, width: 2.4, color: "rgba(255, 170, 196, 0.72)", blur: 22, phase: 1.1 },
+        { amp: (38 + pNorm * 26) * pulse, freq: 0.0062, speed: 0.014, width: 1.8, color: "rgba(255, 210, 140, 0.55)", blur: 18, phase: 2.2 },
+        { amp: (16 + pNorm * 18) * pulse, freq: 0.016, speed: 0.026, width: 1.4, color: "rgba(255, 190, 215, 0.45)", blur: 14, phase: 0.6 },
+        { amp: (46 + pNorm * 22) * pulse, freq: 0.0045, speed: -0.012, width: 1.1, color: "rgba(255, 245, 220, 0.35)", blur: 12, phase: 1.8 },
       ];
 
       // soft energy field
@@ -217,7 +218,7 @@ export default function KeyToHeartUnlock({ onUnlock }) {
             cy +
             Math.sin(x * cfg.freq + time * cfg.speed + cfg.phase) * cfg.amp +
             Math.cos(x * (cfg.freq * 0.65) - time * (cfg.speed * 0.7) + cfg.phase) * (cfg.amp * 0.45) +
-            Math.sin(x * 0.002 + time * 0.02) * (10 + pNorm * 14);
+            Math.sin(x * 0.002 + time * 0.008) * (10 + pNorm * 14);
           if (x === -10) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
@@ -240,14 +241,14 @@ export default function KeyToHeartUnlock({ onUnlock }) {
         ctx.restore();
       });
 
-      // sparkles riding waves
+      // sparkles riding waves (slower drift for a smooth feel)
       const sparkleCount = 18;
       for (let i = 0; i < sparkleCount; i++) {
-        const x = ((time * 2.2 + i * (w / sparkleCount)) % (w + 40)) - 20;
+        const x = ((time * 0.9 + i * (w / sparkleCount)) % (w + 40)) - 20;
         const y =
           cy +
-          Math.sin(x * 0.01 + time * 0.06 + i) * (26 + pNorm * 30) +
-          Math.cos(x * 0.02 - time * 0.04) * 10;
+          Math.sin(x * 0.01 + time * 0.025 + i) * (26 + pNorm * 30) +
+          Math.cos(x * 0.02 - time * 0.018) * 10;
         drawStar(x, y, 2.2 + (i % 3) * 0.8, i % 2 ? "#ffe8b5" : "#ffc1d1", 0.25 + pNorm * 0.35);
       }
 

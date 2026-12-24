@@ -1,0 +1,179 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,500&family=Poppins:wght@300;400;500&display=swap');
+
+.seal-overlay {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    circle at 20% 20%,
+    rgba(235, 185, 180, 0.96),
+    rgba(110, 68, 92, 0.98) 50%,
+    rgba(50, 30, 48, 0.99) 100%
+  );
+  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  z-index: 9999;
+  font-family: 'Poppins', sans-serif;
+}
+
+.seal-overlay.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.loader-stage {
+  position: relative;
+  width: 260px;
+  height: 260px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.glow-ring {
+  position: absolute;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  border: 2px dotted rgba(255, 224, 195, 0.65);
+  animation: spinSlow 10s linear infinite;
+}
+
+.glow-arc {
+  position: absolute;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  border: 2.5px solid transparent;
+  border-top-color: #ffe3b3;
+  border-right-color: #ffb8c9;
+  filter: drop-shadow(0 0 8px #ffd7a8);
+  animation: spinFast 2.4s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+}
+
+.glow-arc-inner {
+  position: absolute;
+  width: 205px;
+  height: 205px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-bottom-color: #ffd1dc;
+  border-left-color: #ffe6b8;
+  opacity: 0.75;
+  animation: spinReverse 3.2s linear infinite;
+}
+
+.orbit-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: #fff2d6;
+  border-radius: 50%;
+  box-shadow: 0 0 12px 3px #ffd194;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.heart-lock-wrap {
+  position: relative;
+  width: 120px;
+  height: 140px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  animation: heartbeat 1.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 22px rgba(255, 182, 193, 0.65));
+}
+
+.shackle {
+  transform-origin: center 55px;
+  transform: translateY(-14px);
+  transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.seal-overlay.locking .shackle {
+  transform: translateY(0px);
+}
+
+.mini-heart {
+  position: absolute;
+  color: #ffc2d4;
+  font-size: 16px;
+  opacity: 0;
+  animation: floatUp 2.6s ease-in infinite;
+  text-shadow: 0 0 10px rgba(255, 194, 212, 0.8);
+}
+
+.h1 { left: 20px; bottom: 70px; animation-delay: 0s; }
+.h2 { right: 22px; bottom: 90px; animation-delay: 0.8s; font-size: 13px; }
+.h3 { left: 45px; top: 35px; animation-delay: 1.5s; font-size: 14px; }
+.h4 { right: 40px; top: 45px; animation-delay: 0.4s; font-size: 12px; }
+
+.title-text {
+  font-family: 'Playfair Display', serif;
+  font-size: 32px;
+  color: #fff0e6;
+  margin-top: 12px;
+  letter-spacing: 0.6px;
+  text-shadow: 0 2px 12px rgba(255, 200, 190, 0.35);
+}
+
+.sub-text {
+  font-size: 14.5px;
+  color: #f3d5df;
+  margin-top: 6px;
+  margin-bottom: 22px;
+  font-weight: 300;
+  letter-spacing: 0.3px;
+}
+
+.progress-track {
+  width: 280px;
+  height: 10px;
+  border-radius: 20px;
+  border: 1.2px solid rgba(255, 210, 220, 0.55);
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  padding: 1.5px;
+  box-shadow: 0 0 15px rgba(255, 180, 195, 0.2);
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 20px;
+  background: linear-gradient(90deg, #ff9ab8, #ffd6e0, #ffe8a3);
+  box-shadow: 0 0 12px rgba(255, 220, 165, 0.85);
+  transition: width 0.25s ease-out;
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes spinFast {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes spinReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes floatUp {
+  0% { opacity: 0; transform: translateY(15px) scale(0.7); }
+  40% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-45px) scale(1.15); }
+}
