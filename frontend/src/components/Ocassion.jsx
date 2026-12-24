@@ -52,7 +52,7 @@ const occasions = [
   {
     name: 'Apology',
     price: '₹199',
-    image: 'apology.jpeg',
+    image: 'apology1.jpeg',
     description: 'Your years together, as a timeline in gold.',
     tilt: 'hover:rotate-3 hover:-translate-y-2',
   },
@@ -80,7 +80,7 @@ const occasions = [
   {
     name: 'Raksha Bandhan',
     price: '₹199',
-    image: 'apology.jpeg',
+    image: 'apology1.jpeg',
     description: 'A shut door and an unlit diya.',
     tilt: 'hover:rotate-3 hover:-translate-y-3',
   },
