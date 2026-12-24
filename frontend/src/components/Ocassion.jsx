@@ -6,10 +6,10 @@ import { prefetchPage } from '../utils/prefetch'
 import { warmBackend } from '../utils/apiWarmup'
 
 const previewImages = [
-  'birthdayy.jpeg',
-  'girlfriend.jpeg',
-  'bestFriend.jpeg',
-  'anniversary.jpeg',
+  'birthday.jpeg',
+  'Perposal.jpeg',
+  'anniversary1.jpeg',
+  'apology.jpeg',
 ]
 
 const steps = [
@@ -31,56 +31,56 @@ const occasions = [
   {
     name: 'Birthday',
     price: '₹199',
-    image: 'birthdayy.jpeg',
+    image: 'birthday.jpeg',
     description: 'A bow to pull, a cake, balloons and your letter.',
     tilt: 'hover:-rotate-3 hover:-translate-y-2',
   },
   {
-    name: 'Girlfriend',
+    name: 'Perposal',
     price: '₹199',
-    image: 'girlfriend.jpeg',
+    image: 'Perposal.jpeg',
     description: 'Ten rooms of the two of you, opened one at a time.',
     tilt: 'hover:rotate-2 hover:-translate-y-3',
   },
   {
-    name: 'Best friend',
+    name: 'Anniversary',
     price: '₹199',
-    image: 'bestFriend.jpeg',
+    image: 'anniversary1.jpeg',
     description: 'A museum of your friendship. Knock three times.',
     tilt: 'hover:-rotate-2 hover:-translate-y-3',
   },
   {
-    name: 'Anniversary',
+    name: 'Apology',
     price: '₹199',
-    image: 'anniversary.jpeg',
+    image: 'apology.jpeg',
     description: 'Your years together, as a timeline in gold.',
     tilt: 'hover:rotate-3 hover:-translate-y-2',
   },
   {
     name: 'Apology',
     price: '₹199',
-    image: 'Apology.jpeg',
+    image: 'birthday.jpeg',
     description: 'Sorry, in your words — one question with a yes button.',
     tilt: 'hover:-rotate-3 hover:-translate-y-4',
   },
   {
     name: 'Proposal',
     price: '₹199',
-    image: 'bestFriend.jpeg',
+    image: 'Perposal.jpeg',
     description: 'Music, your photos and a question with a yes button.',
     tilt: 'hover:rotate-2 hover:-translate-y-4',
   },
   {
     name: 'Photo puzzle',
     price: '₹199',
-    image: 'birthdayy.jpeg',
+    image: 'anniversary1.jpeg',
     description: 'Your photo, scrambled. They solve it to read your note.',
     tilt: 'hover:-rotate-2 hover:-translate-y-3',
   },
   {
     name: 'Raksha Bandhan',
     price: '₹199',
-    image: 'anniversary.jpeg',
+    image: 'apology.jpeg',
     description: 'A shut door and an unlit diya.',
     tilt: 'hover:rotate-3 hover:-translate-y-3',
   },
@@ -161,7 +161,7 @@ const Ocassion = () => {
                   src={item.image}
                   alt={item.name}
                   loading="lazy"
-                  className="h-[240px] w-full object-cover transition duration-500 group-hover:scale-105"
+                  className="h-[270px] w-full object-cover transition duration-500 group-hover:scale-105"
                 />
               </div>
 
