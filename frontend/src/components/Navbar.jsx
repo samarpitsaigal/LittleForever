@@ -32,7 +32,7 @@ const Navbar = () => {
     <header className="sticky top-0 z-50 border-b border-dotted border-pink-200 bg-white/90 backdrop-blur">
       <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
         <div className="flex items-center justify-between gap-6 py-4">
-          <Link to="/" onClick={guarded(() => navigate('/'))} className="flex items-center gap-2">
+          <Link to="/" onClick={guarded(() => navigate('/'))} className="flex items-center gap-1">
             <img
               src="logo2.jpeg"
               width={36}
