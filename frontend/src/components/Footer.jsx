@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { FaHeart, FaWhatsapp, FaInstagram } from 'react-icons/fa'
+import { FaWhatsapp, FaInstagram } from 'react-icons/fa'
 import { MdEmail } from 'react-icons/md'
 import { useBirthdayLaunch } from './birthdayLaunchContext'
 import { useNavigationGuard } from './navigationGuardContext'
@@ -34,7 +34,15 @@ const Footer = () => {
         <div className="flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
           <div className="max-w-xs">
             <h2 className="flex items-center gap-2 font-serif text-xl font-bold">
-              <FaHeart className="text-base text-pink-400" />
+              <img
+                src="/logo6.png"
+                alt="LittleForever logo"
+                className="h-10 w-10 object-contain"
+                width={40}
+                height={40}
+                loading="lazy"
+                draggable="false"
+              />
               <span>
                 Little<span className="text-pink-500">Forever</span>
               </span>

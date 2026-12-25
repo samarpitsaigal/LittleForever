@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom"
+﻿import { Link, useNavigate } from "react-router-dom"
 import { CiGift } from "react-icons/ci"
 import { useBirthdayLaunch } from "./birthdayLaunchContext"
 import { useNavigationGuard } from "./navigationGuardContext"
@@ -34,7 +34,7 @@ const Navbar = () => {
         <div className="flex items-center justify-between gap-6 py-4">
           <Link to="/" onClick={guarded(() => navigate('/'))} className="flex items-center gap-1">
             <img
-              src="logo3.jpeg"
+              src="/logo6.png"
               width={36}
               height={36}
               alt="LittleForever heart"
