@@ -1766,8 +1766,15 @@ function FinaleScene({ theirName, yourName }) {
   );
 }
 
-function CakeScene({ onLitChange }) {
-  return <BirthdayCake onLitChange={onLitChange} />;
+function CakeScene({ onLitChange, cake }) {
+  return (
+    <BirthdayCake
+      onLitChange={onLitChange}
+      cake={cake}
+      variant={cake?.id || cake?.flavor || cake?.flavour || cake?.name || 'strawberry'}
+      cakeName={cake?.name}
+    />
+  );
 }
 
 function photoSrc(photo) {
@@ -2377,7 +2384,7 @@ function GiftReveal({ data }) {
         return <GiftIntroScene onNext={goNext} theirName={theirName} />;
 
       case 'cake':
-        return <CakeScene onLitChange={setCakeLit} />;
+        return <CakeScene onLitChange={setCakeLit} cake={cake} />;
 
       case 'balloons':
         return <BalloonScene messages={filledBalloons} />;

@@ -34,7 +34,7 @@ const Navbar = () => {
         <div className="flex items-center justify-between gap-6 py-4">
           <Link to="/" onClick={guarded(() => navigate('/'))} className="flex items-center gap-1">
             <img
-              src="logo2.jpeg"
+              src="logo3.jpeg"
               width={36}
               height={36}
               alt="LittleForever heart"

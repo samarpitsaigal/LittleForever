@@ -121,6 +121,15 @@
   color: transparent;
 }
 
+.cake-flavor-note {
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #a86a78;
+}
+
 /* Wrapper & Ambient Glow */
 .cake-wrapper {
   position: relative;
@@ -237,9 +246,7 @@
 .tier-top {
   width: 150px;
   height: 72px;
-  background:
-    radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.65), transparent 55%),
-    linear-gradient(180deg, #fff2f5 0%, #fbd7e0 45%, #f2b8c8 100%);
+  background: var(--cake-tier-top, radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.65), transparent 55%), linear-gradient(180deg, #fff2f5 0%, #fbd7e0 45%, #f2b8c8 100%));
   z-index: 4;
   border: 1px solid rgba(255, 255, 255, 0.75);
 }
@@ -247,9 +254,7 @@
 .tier-mid {
   width: 215px;
   height: 82px;
-  background:
-    radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.55), transparent 55%),
-    linear-gradient(180deg, #f8fbec 0%, #d8eee3 42%, #f7dfbe 100%);
+  background: var(--cake-tier-mid, radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.55), transparent 55%), linear-gradient(180deg, #f8fbec 0%, #d8eee3 42%, #f7dfbe 100%));
   z-index: 3;
   border: 1px solid rgba(255, 255, 255, 0.7);
 }
@@ -257,9 +262,7 @@
 .tier-bot {
   width: 290px;
   height: 100px;
-  background:
-    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.55), transparent 55%),
-    linear-gradient(180deg, #fff0f2 0%, #f9d5c8 38%, #efb6c1 72%, #e29dad 100%);
+  background: var(--cake-tier-bot, radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.55), transparent 55%), linear-gradient(180deg, #fff0f2 0%, #f9d5c8 38%, #efb6c1 72%, #e29dad 100%));
   z-index: 2;
   border: 1px solid rgba(255, 255, 255, 0.7);
 }
@@ -291,9 +294,9 @@
   display: block;
   width: 20px;
   height: 12px;
-  background: linear-gradient(180deg, #fffdf9, #fff0e2);
+  background: linear-gradient(180deg, var(--cake-frosting, #fffdf9), var(--cake-frosting-alt, #fff0e2));
   border-radius: 0 0 10px 10px;
-  box-shadow: 0 3px 5px -2px rgba(150, 60, 85, 0.25);
+  box-shadow: 0 3px 5px -2px var(--cake-accent-shadow, rgba(150, 60, 85, 0.25));
 }
 
 .icing-drips i:nth-child(2) { height: 18px; }
@@ -306,7 +309,7 @@
   right: 0;
   bottom: 18px;
   height: 12px;
-  background: linear-gradient(180deg, #e86a8a 0%, #c81e4c 55%, #a61731 100%);
+  background: var(--cake-ribbon, linear-gradient(180deg, #e86a8a 0%, #c81e4c 55%, #a61731 100%));
   box-shadow: 0 2px 5px rgba(120, 40, 65, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.45);
   z-index: 2;
 }
@@ -327,7 +330,7 @@
   top: 0;
   width: 14px;
   height: 16px;
-  border: 4px solid #d83a65;
+  border: 4px solid var(--cake-bow, #d83a65);
   border-radius: 50% 40% 40% 50%;
   box-shadow: 0 2px 4px rgba(120, 40, 65, 0.3);
 }
@@ -355,7 +358,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #fffdf9, #f3d9b2 65%, #d6a878 100%);
+  background: radial-gradient(circle at 30% 30%, var(--cake-pearl-a, #fffdf9), var(--cake-pearl-b, #f3d9b2) 65%, var(--cake-pearl-c, #d6a878) 100%);
   box-shadow: 0 1px 3px rgba(120, 40, 65, 0.28);
 }
 
@@ -367,8 +370,8 @@
   width: 22px;
   height: 14px;
   border-radius: 50% 50% 45% 45%;
-  background: radial-gradient(circle at 40% 30%, #fffdf9 0%, #fff0e2 60%, #f1d3b8 100%);
-  box-shadow: inset 0 -2px 3px rgba(166, 23, 49, 0.12), 0 3px 6px -2px rgba(150, 60, 85, 0.28);
+  background: radial-gradient(circle at 40% 30%, var(--cake-frosting, #fffdf9) 0%, var(--cake-frosting-alt, #fff0e2) 60%, var(--cake-pearl-b, #f1d3b8) 100%);
+  box-shadow: inset 0 -2px 3px rgba(166, 23, 49, 0.12), 0 3px 6px -2px var(--cake-accent-shadow, rgba(150, 60, 85, 0.28));
 }
 
 /* Sprinkles */
@@ -388,13 +391,13 @@
   box-shadow: 0 1px 2px rgba(120, 40, 65, 0.18);
 }
 
-.sprinkles i:nth-child(1) { left: 8%; top: 6px; background: #e86a8a; transform: rotate(22deg); }
-.sprinkles i:nth-child(2) { left: 26%; top: 18px; background: #e8b07a; transform: rotate(-30deg); }
-.sprinkles i:nth-child(3) { left: 44%; top: 4px; background: #9b6bb5; transform: rotate(40deg); }
-.sprinkles i:nth-child(4) { left: 62%; top: 16px; background: #6ab89a; transform: rotate(-18deg); }
-.sprinkles i:nth-child(5) { left: 82%; top: 8px; background: #e86a8a; transform: rotate(26deg); }
-.sprinkles i:nth-child(6) { left: 72%; top: 24px; background: #e8b07a; transform: rotate(-35deg); }
-.sprinkles i:nth-child(7) { left: 16%; top: 24px; background: #6ab89a; transform: rotate(15deg); }
+.sprinkles i:nth-child(1) { left: 8%; top: 6px; background: var(--cake-sprinkle-a, #e86a8a); transform: rotate(22deg); }
+.sprinkles i:nth-child(2) { left: 26%; top: 18px; background: var(--cake-sprinkle-b, #e8b07a); transform: rotate(-30deg); }
+.sprinkles i:nth-child(3) { left: 44%; top: 4px; background: var(--cake-sprinkle-c, #9b6bb5); transform: rotate(40deg); }
+.sprinkles i:nth-child(4) { left: 62%; top: 16px; background: var(--cake-sprinkle-b, #6ab89a); transform: rotate(-18deg); }
+.sprinkles i:nth-child(5) { left: 82%; top: 8px; background: var(--cake-sprinkle-a, #e86a8a); transform: rotate(26deg); }
+.sprinkles i:nth-child(6) { left: 72%; top: 24px; background: var(--cake-sprinkle-c, #e8b07a); transform: rotate(-35deg); }
+.sprinkles i:nth-child(7) { left: 16%; top: 24px; background: var(--cake-sprinkle-b, #6ab89a); transform: rotate(15deg); }
 
 /* Frosting Swags & Scallops */
 .frosting-swags {
@@ -409,10 +412,10 @@
 .frosting-swags span {
   width: 34px;
   height: 22px;
-  background: linear-gradient(180deg, #fffdf9 0%, #fff3e6 100%);
-  border-bottom: 5px solid #fff6ea;
+  background: linear-gradient(180deg, var(--cake-frosting, #fffdf9) 0%, var(--cake-frosting-alt, #fff3e6) 100%);
+  border-bottom: 5px solid var(--cake-frosting-alt, #fff6ea);
   border-radius: 0 0 50% 50%;
-  box-shadow: 0 5px 8px -4px rgba(150, 60, 85, 0.35), inset 0 -3px 4px rgba(232, 176, 122, 0.25);
+  box-shadow: 0 5px 8px -4px var(--cake-accent-shadow, rgba(150, 60, 85, 0.35)), inset 0 -3px 4px rgba(232, 176, 122, 0.25);
 }
 
 .tier-mid .frosting-swags span {
@@ -442,7 +445,7 @@
   top: -2px;
   width: 44px;
   height: 34px;
-  background: linear-gradient(180deg, #8c4fb5 0%, #6a3d9a 65%, #562e80 100%);
+  background: var(--cake-drip, linear-gradient(180deg, #8c4fb5 0%, #6a3d9a 65%, #562e80 100%));
   border-radius: 4px 4px 20px 20px;
   box-shadow: inset 0 -5px 8px rgba(0, 0, 0, 0.22), 0 4px 8px -3px rgba(86, 46, 128, 0.45);
   z-index: 3;
