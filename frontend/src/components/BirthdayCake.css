@@ -20,12 +20,41 @@
   to { opacity: 1; }
 }
 
+/* Focus backdrop when candles are lit */
+.cake-focus-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(35, 18, 24, 0.08);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  opacity: 0;
+  transition: opacity 0.55s ease, backdrop-filter 0.55s ease, -webkit-backdrop-filter 0.55s ease, background 0.55s ease;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.cake-focus-backdrop.active {
+  opacity: 1;
+  background: rgba(35, 18, 24, 0.32);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
 /* Floating Particles */
 .particles-container {
   position: absolute;
   inset: 0;
   pointer-events: none;
   overflow: hidden;
+  z-index: 45;
+  transition: opacity 0.5s ease, filter 0.5s ease;
+}
+
+.cake-overlay.lit-focus .particles-container {
+  opacity: 0.45;
+  filter: blur(1.5px);
 }
 
 .particle {
@@ -57,9 +86,16 @@
 /* Heading */
 .cake-heading {
   position: relative;
-  z-index: 3;
+  z-index: 50;
   text-align: center;
   margin-bottom: 0.25rem;
+  transition: opacity 0.5s ease, filter 0.5s ease, transform 0.5s ease;
+}
+
+.cake-heading.dimmed {
+  opacity: 0.35;
+  filter: blur(1px);
+  transform: scale(0.98);
 }
 
 .cake-kicker {
@@ -94,12 +130,32 @@
   margin-block: calc((var(--cake-scale) - 1) * 215px);
   transform: scale(var(--cake-scale));
   animation: popInCake 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  z-index: 2;
+  z-index: 50;
+  transition: filter 0.55s ease;
 }
 
 @keyframes popInCake {
   from { transform: scale(calc(var(--cake-scale) * 0.6)); opacity: 0; }
   to { transform: scale(var(--cake-scale)); opacity: 1; }
+}
+
+.cake-wrapper.lit-highlight {
+  filter: drop-shadow(0 0 26px rgba(255, 214, 150, 0.45));
+}
+
+.cake-wrapper.lit-highlight .cake {
+  animation: cakeSpotlight 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards, cakeFloat 3.2s ease-in-out 0.7s infinite;
+}
+
+@keyframes cakeSpotlight {
+  0% { transform: scale(1) translateY(0); }
+  60% { transform: scale(1.045) translateY(-8px); }
+  100% { transform: scale(1.035) translateY(-6px); }
+}
+
+@keyframes cakeFloat {
+  0%, 100% { transform: scale(1.035) translateY(-6px); }
+  50% { transform: scale(1.04) translateY(-10px); }
 }
 
 .warm-glow {

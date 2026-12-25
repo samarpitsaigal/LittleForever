@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import './BirthdayCake.css';
 
-const BirthdayCake = () => {
+const BirthdayCake = ({ onLitChange }) => {
   const [candlesLit, setCandlesLit] = useState(false);
   const [hasLit, setHasLit] = useState(false);
 
@@ -27,7 +27,7 @@ const BirthdayCake = () => {
   );
 
   return (
-    <div className={`cake-overlay ${candlesLit ? 'glow-active' : ''}`}>
+    <div className={`cake-overlay ${candlesLit ? 'glow-active' : ''} ${candlesLit ? 'lit-focus' : ''}`}>
       {/* Floating Hearts & Sparkles across the whole page */}
       <div className="particles-container">
         {particles.map((p) => (
@@ -48,13 +48,13 @@ const BirthdayCake = () => {
         ))}
       </div>
 
-      <div className="cake-heading">
+      <div className={`cake-heading ${candlesLit ? 'dimmed' : ''}`}>
         <p className="cake-kicker">✦ Make a wish ✦</p>
         <h2 className="cake-title">A little cake, just for you</h2>
       </div>
 
       {/* Main Cake Stage */}
-      <div className={`cake-wrapper ${candlesLit ? 'glow-active' : ''}`}>
+      <div className={`cake-wrapper ${candlesLit ? 'glow-active lit-highlight' : ''}`}>
         {/* Ambient Warm Glow */}
         <div className="warm-glow" />
         <span className="cake-glint glint-one" aria-hidden="true">✦</span>
@@ -149,8 +149,10 @@ const BirthdayCake = () => {
           className="action-btn"
           onClick={() => {
             setCandlesLit((lit) => {
-              if (!lit) setHasLit(true);
-              return !lit;
+              const next = !lit;
+              if (next) setHasLit(true);
+              onLitChange?.(next);
+              return next;
             });
           }}
         >

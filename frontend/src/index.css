@@ -7,6 +7,8 @@
 
   --animate-gradient-x: gradient-x 4s ease infinite;
   --animate-float-soft: float-soft 4s ease-in-out infinite;
+  --animate-glow-pulse: glow-pulse 2.8s ease-in-out infinite;
+  --animate-shine: shine 3.2s ease-in-out infinite;
 }
 
 @keyframes gradient-x {
@@ -26,6 +28,34 @@
   }
   50% {
     transform: translateY(-4px);
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 10px 24px -12px rgba(236, 72, 153, 0.35);
+  }
+  50% {
+    box-shadow: 0 14px 30px -10px rgba(236, 72, 153, 0.55);
+  }
+}
+
+@keyframes shine {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.35;
+  }
+  35% {
+    transform: translateX(180%) skewX(-18deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(180%) skewX(-18deg);
+    opacity: 0;
   }
 }
 

@@ -1766,8 +1766,8 @@ function FinaleScene({ theirName, yourName }) {
   );
 }
 
-function CakeScene() {
-  return <BirthdayCake />;
+function CakeScene({ onLitChange }) {
+  return <BirthdayCake onLitChange={onLitChange} />;
 }
 
 function photoSrc(photo) {
@@ -2319,6 +2319,7 @@ function GiftReveal({ data }) {
   const sceneCount = scenes.length;
   const [index, setIndex] = useState(0);
   const [opened] = useState(true);
+  const [cakeLit, setCakeLit] = useState(false);
 
   const goNext = useCallback(() => {
     setIndex((i) => Math.min(i + 1, sceneCount - 1));
@@ -2355,6 +2356,10 @@ function GiftReveal({ data }) {
   const current = scenes[index];
   const isLast = index === sceneCount - 1;
 
+  useEffect(() => {
+    if (current.id !== 'cake') setCakeLit(false);
+  }, [current.id]);
+
   const nextLabel = isLast
     ? 'Watch again'
     : current.id === 'arrow'
@@ -2372,7 +2377,7 @@ function GiftReveal({ data }) {
         return <GiftIntroScene onNext={goNext} theirName={theirName} />;
 
       case 'cake':
-        return <CakeScene />;
+        return <CakeScene onLitChange={setCakeLit} />;
 
       case 'balloons':
         return <BalloonScene messages={filledBalloons} />;
@@ -2392,8 +2397,16 @@ function GiftReveal({ data }) {
     }
   };
 
+  const cakeFocusActive = current.id === 'cake' && cakeLit;
+
   return (
     <div className={`relative flex w-full flex-col overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] ${current.id === 'letter' || current.id === 'cake' ? 'h-[100svh]' : 'min-h-screen'}`}>
+      {cakeFocusActive && (
+        <div
+          className="pointer-events-none absolute inset-0 z-20 bg-[rgba(35,18,24,0.34)] backdrop-blur-[10px]"
+          aria-hidden="true"
+        />
+      )}
       <Confetti />
       <FloatingDecor />
       <GiftSideDecor name={theirName} />
@@ -2426,7 +2439,7 @@ function GiftReveal({ data }) {
       </div>
 
       {/* Scene stage */}
-      <div className={`relative z-10 flex flex-1 items-center justify-center ${current.id === 'cake' ? 'min-h-0 px-0 py-0' : 'px-6 py-6'}`}>
+      <div className={`relative flex flex-1 items-center justify-center ${current.id === 'cake' ? 'min-h-0 px-0 py-0' : 'px-6 py-6'} ${cakeFocusActive ? 'z-30' : 'z-10'}`}>
         <div className={`w-full ${current.id === 'cake' ? 'max-w-full' : 'max-w-2xl'}`}>
           <AnimatePresence mode="wait">
             <motion.div
