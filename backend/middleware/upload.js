@@ -63,7 +63,14 @@ const voiceUpload = multer({
   limits: { fileSize: 15 * 1024 * 1024, files: 1 },
 })
 
+const qrUpload = multer({
+  storage,
+  fileFilter: imageFilter,
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+})
+
 export const uploadPhotos = imageUpload.array('photos', 5)
+export const uploadQrImage = qrUpload.single('qr')
 export const uploadAnniversaryPhotos = anniversaryImageUpload.array('photos', 12)
 export const uploadApologyPhotos = apologyImageUpload.array('photos', 8)
 export const uploadVoiceNote = voiceUpload.single('voice')

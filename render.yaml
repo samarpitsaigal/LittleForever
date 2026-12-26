@@ -17,3 +17,20 @@ services:
         sync: false
       - key: CLIENT_ORIGIN
         sync: false
+      # Origin of the separate admin app, if hosted on another domain.
+      - key: ADMIN_ORIGIN
+        sync: false
+      # Origin used when generating /m/<shareSlug> links.
+      - key: PUBLIC_SITE_URL
+        value: https://littleforever.in
+      # Razorpay credentials (set in Render dashboard; never commit real keys).
+      # Configure Razorpay webhook URL: https://littleforever-1.onrender.com/api/payments/webhook
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      # Secret key for /admin (sent as x-admin-key header).
+      - key: ADMIN_PANEL_KEY
+        sync: false

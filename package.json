@@ -7,11 +7,13 @@
     "node": ">=20"
   },
   "scripts": {
-    "install:all": "npm --prefix frontend install && npm --prefix backend install",
+    "install:all": "npm --prefix frontend install && npm --prefix backend install && npm --prefix admin install",
     "dev": "npm --prefix frontend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:backend": "npm --prefix backend run dev",
+    "dev:admin": "npm --prefix admin run dev",
     "build": "npm --prefix frontend run build",
+    "build:admin": "npm --prefix admin run build",
     "lint": "npm --prefix frontend run lint",
     "preview": "npm --prefix frontend run preview",
     "start": "npm --prefix backend start"

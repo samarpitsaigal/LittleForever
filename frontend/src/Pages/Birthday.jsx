@@ -6,6 +6,7 @@ import { assetUrl, createGift, unlockGift, uploadPhotos } from '../api/birthday'
 import BirthdayTransition from '../components/BirthdayTransition';
 import BirthdayCake from '../components/BirthdayCake';
 import SealLoader from '../components/SealLoader';
+import PurchaseGiftScreen from '../components/PurchaseGiftScreen';
 import { useNavigationGuard } from '../components/navigationGuardContext';
 import { playChime, playClick, playPop, playTick } from '../utils/sfx';
 import { warmBackend } from '../utils/apiWarmup';
@@ -2308,9 +2309,10 @@ function MusicPlayer({ muted = false }) {
   );
 }
 
-function GiftReveal({ data }) {
+function GiftReveal({ data, giftId = '', ownerToken = '', isOwnerPreview = false }) {
   const { theirName, yourName, cake, balloons, photos, letter } = data;
   const filledBalloons = balloons.filter((m) => m.trim().length > 0);
+  const [purchaseOpen, setPurchaseOpen] = useState(false);
 
   const scenes = [
     { id: 'arrow' },
@@ -2328,29 +2330,47 @@ function GiftReveal({ data }) {
   const [opened] = useState(true);
   const [cakeLit, setCakeLit] = useState(false);
 
+  const current = scenes[index];
+  const isLast = index === sceneCount - 1;
+
   const goNext = useCallback(() => {
+    setCakeLit(false);
     setIndex((i) => Math.min(i + 1, sceneCount - 1));
   }, [sceneCount]);
 
   const goPrev = useCallback(() => {
+    setCakeLit(false);
     setIndex((i) => Math.max(i - 1, 0));
   }, []);
 
   const goTo = (target) => {
     if (target === index) return;
+    setCakeLit(false);
     setIndex(target);
   };
 
-  const replay = () => {
-    setIndex(0);
-  };
+  const canShowPurchase = Boolean(isOwnerPreview && giftId && ownerToken);
+
+  const handleAdvance = useCallback(() => {
+    if (purchaseOpen) return;
+    if (current.id === 'finale' && canShowPurchase) {
+      setPurchaseOpen(true);
+      return;
+    }
+    if (isLast) {
+      setCakeLit(false);
+      setIndex(0);
+      return;
+    }
+    goNext();
+  }, [purchaseOpen, current.id, canShowPurchase, isLast, goNext]);
 
   useEffect(() => {
-    if (!opened) return undefined;
+    if (!opened || purchaseOpen) return undefined;
     const onKey = (e) => {
       if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        goNext();
+        handleAdvance();
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         goPrev();
@@ -2358,22 +2378,17 @@ function GiftReveal({ data }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [goNext, goPrev, opened]);
+  }, [handleAdvance, goPrev, opened, purchaseOpen]);
 
-  const current = scenes[index];
-  const isLast = index === sceneCount - 1;
-
-  useEffect(() => {
-    if (current.id !== 'cake') setCakeLit(false);
-  }, [current.id]);
-
-  const nextLabel = isLast
-    ? 'Watch again'
-    : current.id === 'arrow'
-      ? 'Skip to video'
-      : current.id === 'letter'
-        ? 'Play the video'
-        : 'Continue';
+  const nextLabel = current.id === 'finale' && canShowPurchase
+    ? 'Get your shareable link'
+    : isLast
+      ? 'Watch again'
+      : current.id === 'arrow'
+        ? 'Skip to video'
+        : current.id === 'letter'
+          ? 'Play the video'
+          : 'Continue';
 
   const renderScene = () => {
     switch (current.id) {
@@ -2405,6 +2420,26 @@ function GiftReveal({ data }) {
   };
 
   const cakeFocusActive = current.id === 'cake' && cakeLit;
+
+  // Shown ONLY after the complete existing animation finishes (from the finale scene),
+  // and ONLY for the gift creator in the owner preview flow.
+  if (purchaseOpen && canShowPurchase) {
+    return (
+      <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5]">
+        <Confetti />
+        <FloatingDecor />
+        <div className="relative z-10 flex flex-1 items-center justify-center px-5 py-10 sm:px-8">
+          <PurchaseGiftScreen
+            giftId={giftId}
+            ownerToken={ownerToken}
+            recipientName={theirName}
+            senderName={yourName}
+            onBack={() => setPurchaseOpen(false)}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`relative flex w-full flex-col overflow-hidden bg-gradient-to-b from-[#F5DCE3] via-[#F7E6EA] to-[#FAF7F5] ${current.id === 'letter' || current.id === 'cake' ? 'h-[100svh]' : 'min-h-screen'}`}>
@@ -2477,7 +2512,7 @@ function GiftReveal({ data }) {
 
         <button
           type="button"
-          onClick={isLast ? replay : goNext}
+          onClick={handleAdvance}
           className="inline-flex items-center gap-2 rounded-xl bg-[#C81E4C] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#AE1840] active:scale-[0.99]"
         >
           {nextLabel}
@@ -2542,6 +2577,15 @@ export default function Birthday() {
   const [pinError, setPinError] = useState('');
   const [shake, setShake] = useState(false);
   const [slug, setSlug] = useState('');
+  const [ownerToken, setOwnerToken] = useState(() => {
+    if (location.state?.ownerToken) return location.state.ownerToken;
+    try {
+      const pathSlug = window.location.pathname.split('/').filter(Boolean).pop() || '';
+      return sessionStorage.getItem(`lf_owner_${pathSlug}`) || '';
+    } catch {
+      return '';
+    }
+  });
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState('');
   const [isUnlocking, setIsUnlocking] = useState(false);
@@ -2760,8 +2804,15 @@ export default function Birthday() {
       playChime();
       const navTimer = window.setTimeout(() => {
         setSlug(gift.slug);
+        setOwnerToken(gift.ownerToken || '');
         setGiftLocked(true);
-        navigate(`/gift/${gift.slug}`, { state: { owner: true } });
+        try {
+          if (gift.ownerToken) {
+            sessionStorage.setItem(`lf_owner_${gift.slug}`, gift.ownerToken);
+            if (gift._id) sessionStorage.setItem(`lf_owner_${gift._id}`, gift.ownerToken);
+          }
+        } catch { /* ignore storage errors */ }
+        navigate(`/gift/${gift.slug}`, { state: { owner: true, ownerToken: gift.ownerToken || '' } });
       }, 1100);
       sealTimersRef.current.push(navTimer);
     } catch (err) {
@@ -2816,7 +2867,12 @@ export default function Birthday() {
     return (
       <>
         {unlocked ? (
-          <GiftReveal data={data} />
+          <GiftReveal
+            data={data}
+            giftId={revealedData?._id || ''}
+            ownerToken={ownerToken}
+            isOwnerPreview
+          />
         ) : (
           <>
             <LockedGate

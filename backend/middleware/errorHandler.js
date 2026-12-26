@@ -20,7 +20,10 @@ export function errorHandler(err, req, res, next) {
     message = 'Invalid id'
   } else if (err.code === 11000) {
     statusCode = 409
-    message = 'A gift with this identifier already exists'
+    const fields = Object.keys(err.keyPattern || err.keyValue || {}).join(', ')
+    message = fields
+      ? `A gift with this identifier already exists (${fields})`
+      : 'A gift with this identifier already exists'
   } else if (err instanceof multer.MulterError) {
     statusCode = 400
     message =

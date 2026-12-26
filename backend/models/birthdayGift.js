@@ -111,6 +111,48 @@ const birthdayGiftSchema = new mongoose.Schema(
       index: true,
       required: true,
     },
+    // Secret capability token for the gift creator (required for payment APIs).
+    // Only its SHA-256 hash is stored; raw token is returned once at creation.
+    ownerTokenHash: {
+      type: String,
+      select: false,
+      default: null,
+    },
+    // Public share slug (generated ONLY after verified payment).
+    // Partial unique index: only real string slugs are indexed, so multiple
+    // unpublished gifts (no shareSlug) never collide.
+    shareSlug: {
+      type: String,
+      index: {
+        unique: true,
+        partialFilterExpression: { shareSlug: { $type: 'string' } },
+      },
+      default: undefined,
+      trim: true,
+    },
+    isPublished: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    publishedAt: {
+      type: Date,
+      default: null,
+    },
+    paymentOrderId: {
+      type: String,
+      default: '',
+      index: true,
+    },
+    paymentId: {
+      type: String,
+      default: '',
+    },
+    paidAmount: {
+      type: Number,
+      default: null, // paise; snapshot of amount actually paid for this gift
+      min: 0,
+    },
     status: {
       type: String,
       enum: ['draft', 'locked', 'completed'],
@@ -141,12 +183,57 @@ birthdayGiftSchema.methods.matchPin = async function matchPin(pin) {
   return attempt.length === stored.length && crypto.timingSafeEqual(attempt, stored)
 }
 
+birthdayGiftSchema.statics.generateOwnerToken = function generateOwnerToken() {
+  return crypto.randomBytes(24).toString('base64url')
+}
+
+birthdayGiftSchema.statics.hashOwnerToken = function hashOwnerToken(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex')
+}
+
+// Repairs databases created with the old unique+sparse index that stored
+// `shareSlug: null` on every unpublished gift and rejected all later gifts.
+birthdayGiftSchema.statics.ensureShareSlugIndex = async function ensureShareSlugIndex() {
+  const coll = this.collection
+  await coll.updateMany({ shareSlug: null }, { $unset: { shareSlug: '' } })
+
+  const indexes = await coll.indexes()
+  const legacy = indexes.find(
+    (idx) =>
+      idx.name === 'shareSlug_1' &&
+      idx.unique &&
+      (idx.sparse || !idx.partialFilterExpression)
+  )
+  if (legacy) {
+    await coll.dropIndex('shareSlug_1')
+  }
+
+  await coll.createIndex(
+    { shareSlug: 1 },
+    {
+      name: 'shareSlug_1',
+      unique: true,
+      partialFilterExpression: { shareSlug: { $type: 'string' } },
+    }
+  )
+}
+
+birthdayGiftSchema.methods.matchOwnerToken = function matchOwnerToken(token) {
+  const stored = this.get('ownerTokenHash') || this.ownerTokenHash
+  if (!stored || !token) return false
+  const attempt = birthdayGiftSchema.statics.hashOwnerToken(token)
+  const a = Buffer.from(stored, 'hex')
+  const b = Buffer.from(attempt, 'hex')
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
+}
+
 birthdayGiftSchema.set('toJSON', {
   transform(doc, ret) {
     if (ret.security) {
       delete ret.security.pinHash
       delete ret.security.pinSalt
     }
+    delete ret.ownerTokenHash
     delete ret.__v
     return ret
   },

@@ -40,12 +40,16 @@ function App() {
   const isGiftView =
     location.pathname === '/gift' ||
     location.pathname.startsWith('/gift/') ||
+    location.pathname === '/m' ||
+    location.pathname.startsWith('/m/') ||
     location.pathname === '/anniversary/gift' ||
     location.pathname.startsWith('/anniversary/gift/') ||
     location.pathname === '/apology/gift' ||
     location.pathname.startsWith('/apology/gift/')
   const isWidePage =
-    isGiftView || location.pathname === '/anniversary' || location.pathname === '/apology'
+    isGiftView ||
+    location.pathname === '/anniversary' ||
+    location.pathname === '/apology'
 
   return (
     <NavigationGuardProvider>
@@ -59,6 +63,7 @@ function App() {
                 <Route path='/birthday' element={<Birthday/>} />
                 <Route path='/anniversary' element={<Anniversary/>} />
                 <Route path='/apology' element={<Apology/>} />
+                <Route path='/m/:shareSlug' element={<GiftView />} />
                 <Route path='/gift' element={<GiftView />} />
                 <Route path='/gift/:slug' element={<GiftView />} />
                 <Route path='/anniversary/gift' element={<AnniversaryGiftView />} />

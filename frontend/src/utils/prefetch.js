@@ -14,12 +14,12 @@ const prefetched = new Set()
 export function prefetchPage(path) {
   if (!path) return
   const key = path.startsWith('/anniversary/gift')
-    ? '/anniversary/gift'
-    : path.startsWith('/apology/gift')
-      ? '/apology/gift'
-      : path.startsWith('/gift')
-        ? '/gift'
-        : path
+      ? '/anniversary/gift'
+      : path.startsWith('/apology/gift')
+        ? '/apology/gift'
+        : path.startsWith('/m') || path.startsWith('/gift')
+          ? '/gift'
+          : path
   const loader = loaders[key]
   if (!loader || prefetched.has(key)) return
   prefetched.add(key)

@@ -1,9 +1,10 @@
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:2000').replace(/\/$/, '')
 
 async function request(path, options = {}) {
+  const { headers, ...rest } = options
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
+    ...rest,
+    headers: { 'Content-Type': 'application/json', ...headers },
   })
 
   const body = await res.json().catch(() => null)
@@ -14,6 +15,8 @@ async function request(path, options = {}) {
 
   return body
 }
+
+export { API_BASE, request }
 
 export async function uploadPhotos(files) {
   const form = new FormData()
@@ -51,6 +54,19 @@ export async function unlockGift(slug, pin) {
 
 export async function getGift(slug) {
   const body = await request(`/api/birthday/slug/${encodeURIComponent(slug)}`)
+  return body.data
+}
+
+export async function getGiftByShareSlug(shareSlug) {
+  const body = await request(`/api/birthday/share/${encodeURIComponent(shareSlug)}`)
+  return body.data
+}
+
+export async function unlockGiftByShareSlug(shareSlug, pin) {
+  const body = await request(`/api/birthday/share/${encodeURIComponent(shareSlug)}/unlock`, {
+    method: 'POST',
+    body: JSON.stringify({ pin }),
+  })
   return body.data
 }
 

@@ -5,9 +5,13 @@ import express from 'express'
 import cors from 'cors'
 
 import { connectDB } from './config/db.js'
+import BirthdayGift from './models/birthdayGift.js'
 import birthdayRoutes from './routes/birthdayRoutes.js'
 import anniversaryRoutes from './routes/anniversaryRoutes.js'
 import apologyRoutes from './routes/apologyRoutes.js'
+import paymentRoutes from './routes/paymentRoutes.js'
+import settingsRoutes from './routes/settingsRoutes.js'
+import adminRoutes from './routes/adminRoutes.js'
 import { notFound, errorHandler } from './middleware/errorHandler.js'
 import { uploadDir } from './middleware/upload.js'
 
@@ -17,8 +21,9 @@ const PORT = process.env.PORT || 2000
 
 app.set('trust proxy', 1)
 
-const allowedOrigins = (process.env.CLIENT_ORIGIN || '')
-  .split(',')
+const allowedOrigins = [process.env.CLIENT_ORIGIN, process.env.ADMIN_ORIGIN]
+  .filter(Boolean)
+  .flatMap((value) => value.split(','))
   .map((origin) => origin.trim())
   .filter(Boolean)
 
@@ -31,9 +36,18 @@ app.use(
       return callback(new Error('Origin not allowed by CORS'))
     },
     credentials: true,
+    allowedHeaders: ['Content-Type', 'x-admin-key', 'x-owner-token', 'x-razorpay-signature'],
   }),
 )
-app.use(express.json({ limit: '2mb' }))
+// Capture raw body for Razorpay webhook signature verification.
+app.use(
+  express.json({
+    limit: '2mb',
+    verify: (req, _res, buf) => {
+      req.rawBody = buf
+    },
+  }),
+)
 app.use(express.urlencoded({ extended: true }))
 
 // Uploaded filenames are unique, so browsers can cache them safely.
@@ -55,6 +69,9 @@ app.get('/api/health', (req, res) => {
 app.use('/api/birthday', birthdayRoutes)
 app.use('/api/anniversary', anniversaryRoutes)
 app.use('/api/apology', apologyRoutes)
+app.use('/api/payments', paymentRoutes)
+app.use('/api/settings', settingsRoutes)
+app.use('/api/admin', adminRoutes)
 
 // Optional: serve the built frontend for a single-service deploy.
 if (process.env.SERVE_CLIENT === 'true') {
@@ -73,6 +90,11 @@ app.use(errorHandler)
 async function start() {
   try {
     await connectDB()
+    try {
+      await BirthdayGift.ensureShareSlugIndex()
+    } catch (err) {
+      console.error('Could not repair shareSlug index:', err.message)
+    }
     const server = app.listen(PORT, () => {
       console.log(`Server listening on port ${PORT}`)
     })

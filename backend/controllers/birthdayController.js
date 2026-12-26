@@ -16,6 +16,8 @@ export async function createGift(req, res) {
   } = req.body
 
   const { pinHash, pinSalt } = await BirthdayGift.hashPin(pin)
+  const ownerToken = BirthdayGift.generateOwnerToken()
+  const ownerTokenHash = BirthdayGift.hashOwnerToken(ownerToken)
 
   let gift = null
   let lastError = null
@@ -31,6 +33,7 @@ export async function createGift(req, res) {
         photos,
         letter,
         security: { pinHash, pinSalt, pinLength, hint: pinHint },
+        ownerTokenHash,
         slug: generateSlug(recipientName),
         status: 'locked',
       })
@@ -48,7 +51,7 @@ export async function createGift(req, res) {
     throw lastError || new Error('Could not create the gift, please try again')
   }
 
-  res.status(201).json({ success: true, data: gift.toJSON() })
+  res.status(201).json({ success: true, data: { ...gift.toJSON(), ownerToken } })
 }
 
 export async function uploadGiftPhotos(req, res) {
@@ -81,55 +84,91 @@ export async function getGiftById(req, res) {
   res.json({ success: true, data: gift.toJSON() })
 }
 
+function toPublicGiftInfo(gift) {
+  return {
+    id: String(gift._id || ''),
+    shareSlug: gift.shareSlug || '',
+    recipientName: gift.recipientName,
+    pinLength: gift.security?.pinLength ?? 4,
+    hint: gift.security?.hint ?? '',
+    status: gift.status,
+    isPublished: Boolean(gift.isPublished),
+    createdAt: gift.createdAt,
+  }
+}
+
 export async function getGiftBySlug(req, res) {
   const gift = await BirthdayGift.findOne({ slug: req.params.slug })
-    .select('slug recipientName security.pinLength security.hint status createdAt')
+    .select('_id slug shareSlug recipientName security.pinLength security.hint status isPublished createdAt')
     .lean()
 
   if (!gift) {
     return res.status(404).json({ success: false, message: 'Gift not found' })
   }
 
-  res.json({
-    success: true,
-    data: {
-      slug: gift.slug,
-      recipientName: gift.recipientName,
-      pinLength: gift.security?.pinLength ?? 4,
-      hint: gift.security?.hint ?? '',
-      status: gift.status,
-      createdAt: gift.createdAt,
-    },
-  })
+  res.json({ success: true, data: toPublicGiftInfo(gift) })
 }
 
-export async function unlockGift(req, res) {
-  const { pin } = req.body || {}
-
-  if (pin === undefined || pin === null || String(pin).trim() === '') {
-    return res.status(400).json({ success: false, message: 'Please enter the secret pass' })
-  }
-
-  const gift = await BirthdayGift.findOne({ slug: req.params.slug }).select(
-    '+security.pinHash +security.pinSalt'
-  )
+export async function getGiftByShareSlug(req, res) {
+  const gift = await BirthdayGift.findOne({ shareSlug: req.params.shareSlug, isPublished: true })
+    .select('_id slug shareSlug recipientName security.pinLength security.hint status isPublished createdAt')
+    .lean()
 
   if (!gift) {
     return res.status(404).json({ success: false, message: 'Gift not found' })
   }
 
+  res.json({ success: true, data: toPublicGiftInfo(gift) })
+}
+
+async function unlockGiftRecord(gift, pin) {
+  if (pin === undefined || pin === null || String(pin).trim() === '') {
+    const err = new Error('Please enter the secret pass')
+    err.status = 400
+    throw err
+  }
+  if (!gift) {
+    const err = new Error('Gift not found')
+    err.status = 404
+    throw err
+  }
   if (!(await gift.matchPin(String(pin)))) {
-    return res.status(401).json({ success: false, message: 'Incorrect pass. Please try again.' })
+    const err = new Error('Incorrect pass. Please try again.')
+    err.status = 401
+    throw err
   }
 
-  gift.unlockCount += 1
-  gift.status = 'completed'
   await BirthdayGift.updateOne(
     { _id: gift._id },
     { $inc: { unlockCount: 1 }, $set: { status: 'completed' } }
   )
 
-  res.json({ success: true, data: gift.toJSON() })
+  const fresh = await BirthdayGift.findById(gift._id)
+  return fresh
+}
+
+export async function unlockGift(req, res) {
+  const gift = await BirthdayGift.findOne({ slug: req.params.slug }).select(
+    '+security.pinHash +security.pinSalt'
+  )
+  try {
+    const unlocked = await unlockGiftRecord(gift, req.body?.pin)
+    res.json({ success: true, data: unlocked.toJSON() })
+  } catch (err) {
+    return res.status(err.status || 500).json({ success: false, message: err.message || 'Unable to unlock gift' })
+  }
+}
+
+export async function unlockGiftByShareSlug(req, res) {
+  const gift = await BirthdayGift.findOne({ shareSlug: req.params.shareSlug, isPublished: true }).select(
+    '+security.pinHash +security.pinSalt'
+  )
+  try {
+    const unlocked = await unlockGiftRecord(gift, req.body?.pin)
+    res.json({ success: true, data: unlocked.toJSON() })
+  } catch (err) {
+    return res.status(err.status || 500).json({ success: false, message: err.message || 'Unable to unlock gift' })
+  }
 }
 
 export async function updateGift(req, res) {
