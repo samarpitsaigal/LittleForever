@@ -64,15 +64,17 @@ function StatusPill({ status }) {
   )
 }
 
+function readSessionAdminKey() {
+  try {
+    return sessionStorage.getItem('lf_admin_key') || ''
+  } catch {
+    return ''
+  }
+}
+
 export default function App() {
-  const [keyInput, setKeyInput] = useState(() => {
-    try {
-      return sessionStorage.getItem('lf_admin_key') || ''
-    } catch {
-      return ''
-    }
-  })
-  const [activeKey, setActiveKey] = useState('')
+  const [keyInput, setKeyInput] = useState(readSessionAdminKey)
+  const [activeKey, setActiveKey] = useState(readSessionAdminKey)
   const [authError, setAuthError] = useState('')
   const [loadingAuth, setLoadingAuth] = useState(false)
 
