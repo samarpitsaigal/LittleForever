@@ -25,13 +25,6 @@ function formatDate(value) {
   }
 }
 
-function resolveQrUrl(url) {
-  const raw = String(url || '/qr/payment-qr.png').trim()
-  if (/^(https?:\/\/|data:image\/)/i.test(raw)) return raw
-  if (/^\/uploads\//i.test(raw)) return `${API_BASE}${raw}`
-  return raw
-}
-
 function apiFetch(path, adminKey, options = {}) {
   return fetch(`${API_BASE}${path}`, {
     cache: 'no-store',
@@ -85,13 +78,10 @@ export default function App() {
     discountedPrice: '',
     purchasesEnabled: true,
     currency: 'INR',
-    paymentMode: 'razorpay',
-    qrImageUrl: '/qr/payment-qr.png',
   })
   const [payments, setPayments] = useState([])
   const [links, setLinks] = useState([])
   const [saving, setSaving] = useState(false)
-  const [uploadingQr, setUploadingQr] = useState(false)
   const [saveMessage, setSaveMessage] = useState('')
   const [loadError, setLoadError] = useState('')
 
@@ -109,8 +99,6 @@ export default function App() {
         discountedPrice: s.discountedPrice == null ? '' : String(s.discountedPrice),
         purchasesEnabled: Boolean(s.purchasesEnabled),
         currency: s.currency || 'INR',
-        paymentMode: s.paymentMode || 'razorpay',
-        qrImageUrl: s.qrImageUrl || '/qr/payment-qr.png',
       })
       setPayments(p || [])
       setLinks(l || [])
@@ -174,35 +162,15 @@ export default function App() {
           discountedPrice: form.discountedPrice === '' ? null : Number(form.discountedPrice),
           purchasesEnabled: form.purchasesEnabled,
           currency: form.currency,
-          paymentMode: form.paymentMode,
-          qrImageUrl: form.qrImageUrl,
+          paymentMode: 'razorpay',
         }),
       })
-      setSaveMessage('Settings saved. New purchases will use the updated price and payment mode.')
+      setSaveMessage('Settings saved. New purchases will use the updated price via verified Razorpay checkout.')
       await loadAll(activeKey)
     } catch (err) {
       setSaveMessage(err.message || 'Could not save settings')
     } finally {
       setSaving(false)
-    }
-  }
-
-  const handleQrUpload = async (event) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-    setUploadingQr(true)
-    setSaveMessage('')
-    try {
-      const body = new FormData()
-      body.append('qr', file)
-      await apiFetch('/api/admin/qr', activeKey, { method: 'POST', body })
-      setSaveMessage('QR uploaded. The Buy & Create Link screen will now show this QR.')
-      await loadAll(activeKey)
-    } catch (err) {
-      setSaveMessage(err.message || 'Could not upload QR image')
-    } finally {
-      setUploadingQr(false)
-      event.target.value = ''
     }
   }
 
@@ -267,7 +235,7 @@ export default function App() {
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#A61731]">LittleForever</p>
             <h1 className="mt-1 font-serif text-2xl font-bold text-[#A61731] sm:text-4xl">Admin panel</h1>
-            <p className="mt-1 text-xs text-[#6E6365] sm:text-sm">Pricing, payment mode, QR, payment records and generated gift links.</p>
+            <p className="mt-1 text-xs text-[#6E6365] sm:text-sm">Pricing, payment gateway, payment records and generated gift links.</p>
           </div>
           <button
             type="button"
@@ -281,7 +249,7 @@ export default function App() {
         <nav className="mt-5 flex flex-wrap gap-2 text-xs font-semibold sm:text-sm">
           {[
             { href: '#pricing', label: 'Pricing' },
-            { href: '#qr', label: 'Payment QR' },
+            { href: '#gateway', label: 'Payment gateway' },
             { href: '#payments', label: 'Payments' },
             { href: '#links', label: 'Links' },
           ].map((item) => (
@@ -345,17 +313,13 @@ export default function App() {
               />
             </label>
 
-            <label className="flex flex-col gap-2 text-sm font-medium text-[#5A4E51]">
+            <div className="flex flex-col gap-2 text-sm font-medium text-[#5A4E51]">
               Payment mode
-              <select
-                value={form.paymentMode}
-                onChange={(e) => setForm((f) => ({ ...f, paymentMode: e.target.value }))}
-                className="w-full min-w-0 rounded-xl border border-[#E5DFDB] bg-[#F8F4F2] px-4 py-3 text-sm outline-none focus:border-[#C81E4C] focus:bg-white"
-              >
-                <option value="qr">Temporary QR (scan &amp; confirm)</option>
-                <option value="razorpay">Razorpay (verified checkout)</option>
-              </select>
-            </label>
+              <div className="flex items-center justify-between rounded-xl border border-[#E5DFDB] bg-[#F8F4F2] px-4 py-3 text-sm">
+                <span className="font-semibold text-[#A61731]">Razorpay (verified checkout)</span>
+                <span className="text-xs text-[#8A747A]">Always on</span>
+              </div>
+            </div>
 
             <div className="flex flex-col justify-end">
               <label className="flex items-center gap-3 rounded-xl border border-[#E5DFDB] bg-[#F8F4F2] px-4 py-3 text-sm font-medium text-[#5A4E51]">
@@ -383,7 +347,7 @@ export default function App() {
                   <strong className="text-[#A61731]">
                     {formatMoney(settings.discountedPrice != null ? settings.discountedPrice : settings.giftPrice, settings.currency)}
                   </strong>
-                  {' · '}Mode: <strong className="text-[#A61731]">{settings.paymentMode || 'razorpay'}</strong>
+                  {' · '}Mode: <strong className="text-[#A61731]">razorpay (verified)</strong>
                 </p>
               )}
             </div>
@@ -396,47 +360,18 @@ export default function App() {
           )}
         </section>
 
-        {/* QR Image */}
-        <section id="qr" className="mt-8 scroll-mt-6 rounded-[1.5rem] border border-white/80 bg-white/85 p-5 shadow-[0_20px_60px_-30px_rgba(166,23,49,0.35)] backdrop-blur-sm sm:rounded-[1.75rem] sm:p-8">
-          <h2 className="font-serif text-xl font-bold text-[#A61731] sm:text-2xl">Payment QR</h2>
+        {/* Payment gateway */}
+        <section id="gateway" className="mt-8 scroll-mt-6 rounded-[1.5rem] border border-white/80 bg-white/85 p-5 shadow-[0_20px_60px_-30px_rgba(166,23,49,0.35)] backdrop-blur-sm sm:rounded-[1.75rem] sm:p-8">
+          <h2 className="font-serif text-xl font-bold text-[#A61731] sm:text-2xl">Payment gateway</h2>
           <p className="mt-1 text-sm text-[#6E6365]">
-            Upload a temporary QR here, or drop <code>payment-qr.png</code> in <code>frontend/public/qr/</code>.
-            Switch payment mode back to Razorpay when the real integration is live.
+            Links are issued only after Razorpay confirms a real payment. In checkout, choosing UPI shows a QR with the exact current amount prefilled.
           </p>
 
-          <div className="mt-6 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-            <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#F0D6DF] bg-[#FFF9FA] p-3 sm:h-40 sm:w-40">
-              {settings?.qrImageDataUrl || settings?.qrImageUrl || settings?.fallbackQrUrl ? (
-                <img
-                  src={resolveQrUrl(settings.qrImageDataUrl || settings.qrImageUrl || settings.fallbackQrUrl)}
-                  alt="Current payment QR"
-                  onError={(e) => {
-                    if (settings?.fallbackQrUrl && e.currentTarget.src !== settings.fallbackQrUrl) {
-                      e.currentTarget.src = settings.fallbackQrUrl
-                    }
-                  }}
-                  className="h-full w-full object-contain"
-                />
-              ) : (
-                <span className="text-xs text-[#8A747A]">No QR set</span>
-              )}
-            </div>
-            <div className="flex flex-col gap-3">
-              <label className="inline-flex cursor-pointer items-center justify-center rounded-xl bg-[#C81E4C] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#AE1840]">
-                {uploadingQr ? 'Uploading...' : 'Upload QR image'}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  onChange={handleQrUpload}
-                  disabled={uploadingQr}
-                  className="hidden"
-                />
-              </label>
-              <p className="text-xs text-[#8A747A]">
-                Current QR path: <span className="font-mono">{settings?.qrImageUrl || '/qr/payment-qr.png'}</span>
-              </p>
-            </div>
-          </div>
+          <ul className="mt-5 space-y-2 text-sm text-[#5A4E51]">
+            <li>Set <code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code> and <code>RAZORPAY_WEBHOOK_SECRET</code> in Render Environment.</li>
+            <li>Register webhook URL: <code className="break-all">https://littleforever-1.onrender.com/api/payments/webhook</code> for <code>payment.captured</code>, <code>order.paid</code> and <code>payment.failed</code>.</li>
+            <li>Manual &ldquo;I have paid&rdquo; confirmation is disabled — no link is generated without a verified payment.</li>
+          </ul>
         </section>
 
         {/* Payment Records */}

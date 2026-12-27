@@ -29,18 +29,6 @@ export async function verifyPayment(payload, ownerToken) {
   return body.data
 }
 
-export async function qrConfirm(giftId, ownerToken) {
-  const body = await request('/api/payments/qr-confirm', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(ownerToken ? { 'x-owner-token': ownerToken } : {}),
-    },
-    body: JSON.stringify({ giftId }),
-  })
-  return body.data
-}
-
 export async function reportPaymentFailure(payload, ownerToken) {
   const body = await request('/api/payments/failed', {
     method: 'POST',

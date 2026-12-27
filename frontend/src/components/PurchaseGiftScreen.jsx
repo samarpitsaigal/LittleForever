@@ -16,13 +16,11 @@ import {
   Star,
   Zap,
 } from 'lucide-react'
-import { API_BASE } from '../api/birthday'
 import {
   getPublicSettings,
   createPaymentOrder,
   verifyPayment,
   reportPaymentFailure,
-  qrConfirm,
 } from '../api/payments'
 
 const RAZORPAY_SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js'
@@ -114,69 +112,6 @@ function GiftIllustration() {
   )
 }
 
-function resolveQrUrl(qrImageUrl) {
-  const raw = String(qrImageUrl || '/qr/payment-qr.png').trim()
-  if (/^(https?:\/\/|data:image\/)/i.test(raw)) return raw
-  // /qr/... lives in frontend/public; /uploads/... is served by the backend.
-  if (/^\/uploads\//i.test(raw)) return `${API_BASE}${raw}`
-  return raw.startsWith('/')
-    ? `${window.location.origin}${raw}`
-    : `${window.location.origin}/${raw}`
-}
-
-function qrCandidates(qrImageUrl) {
-  const raw = String(qrImageUrl || '/qr/payment-qr.png').trim()
-  if (/^data:image\//i.test(raw)) return [raw]
-  const base = raw.replace(/\.(png|jpe?g|webp)$/i, '')
-  const staticFallbacks = ['/qr/payment-qr.png', '/qr/payment-qr.jpeg'].map(
-    (p) => `${window.location.origin}${p}`
-  )
-  return [raw, `${base}.png`, `${base}.jpg`, `${base}.jpeg`, `${base}.webp`, ...staticFallbacks].filter(
-    (url, i, arr) => arr.indexOf(url) === i
-  )
-}
-
-function QrScanner({ src, price }) {
-  const candidates = useMemo(() => qrCandidates(src), [src])
-  const [attempt, setAttempt] = useState(0)
-  const currentSrc = candidates[attempt] || ''
-  const exhausted = attempt >= candidates.length
-
-  return (
-    <div className="flex flex-col items-center">
-      <div className="relative p-3 border-2 border-[#8d2448]/80 rounded-2xl bg-white shadow-sm">
-        <div className="relative h-44 w-44 overflow-hidden rounded-xl bg-white">
-          {currentSrc && !exhausted ? (
-            <img
-              key={currentSrc}
-              src={currentSrc}
-              alt="UPI QR Code"
-              onError={() => setAttempt((a) => a + 1)}
-              className="h-full w-full object-contain"
-            />
-          ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center px-3 text-center text-[11px] text-[#8A747A]">
-              <span className="text-2xl" aria-hidden="true">📱</span>
-              <p className="mt-2 font-semibold text-[#8d2448]">QR not uploaded yet</p>
-              <p className="mt-1">Add payment-qr.png in frontend/public/qr or upload in admin</p>
-            </div>
-          )}
-          {!exhausted && (
-            <motion.span
-              className="pointer-events-none absolute inset-x-2 h-[2px] bg-gradient-to-r from-transparent via-[#C81E4C] to-transparent shadow-[0_0_10px_2px_rgba(200,30,76,0.5)]"
-              animate={{ top: ['6%', '94%', '6%'] }}
-              transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-            />
-          )}
-        </div>
-        <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-[#8d2448] px-3.5 py-0.5 text-[11px] font-bold whitespace-nowrap text-white shadow">
-          PAY {price}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, senderName, onBack }) {
   const [settings, setSettings] = useState(null)
   const [loadingSettings, setLoadingSettings] = useState(true)
@@ -203,7 +138,6 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
   }, [])
 
   const currency = settings?.currency || 'INR'
-  const isQrMode = settings?.paymentMode === 'qr'
 
   const pricing = useMemo(() => {
     if (!settings) return null
@@ -242,31 +176,7 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
     }
   }
 
-  const handleQrConfirm = async () => {
-    setError('')
-    if (!giftId || !ownerToken) {
-      setError('Your gift session has expired. Please go back and create the gift again.')
-      return
-    }
-    setPaying(true)
-    try {
-      const result = await qrConfirm(giftId, ownerToken)
-      if (!result?.shareUrl) {
-        throw new Error('Could not generate the share link. Please try again.')
-      }
-      setShareUrl(result.shareUrl)
-    } catch (err) {
-      setError(err?.message || 'Could not confirm payment. Please try again.')
-    } finally {
-      setPaying(false)
-    }
-  }
-
   const handleBuy = async () => {
-    if (isQrMode) {
-      await handleQrConfirm()
-      return
-    }
     setError('')
     if (!giftId || !ownerToken) {
       setError('Your gift session has expired. Please go back and create the gift again.')
@@ -358,7 +268,7 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
   if (shareUrl) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-[#fff5f6] via-[#fffafa] to-[#fceef2] font-sans text-gray-800">
-        <CheckoutHeader isQrMode={isQrMode} />
+        <CheckoutHeader />
         <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 md:py-14">
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.98 }}
@@ -437,7 +347,7 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#fff5f6] via-[#fffafa] to-[#fceef2] font-sans text-gray-800">
-      <CheckoutHeader isQrMode={isQrMode} />
+      <CheckoutHeader />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 md:py-10">
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
@@ -561,72 +471,51 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
           {/* Right Column: Payment Card */}
           <div className="lg:sticky lg:top-24 lg:col-span-5">
             <h2 className="mb-4 text-xl font-bold text-gray-900 sm:text-2xl">
-              {isQrMode ? 'Scan QR Code to Complete Payment' : 'Complete Your Payment'}
+              Complete Your Payment
             </h2>
 
             <div className="overflow-hidden rounded-3xl border border-rose-200/60 bg-white shadow-xl shadow-rose-200/40">
               <div className="bg-[#8d2448] px-6 py-5 text-center text-white">
                 <h3 className="text-xl font-bold">
-                  {isQrMode ? `Scan QR Code to Pay ${priceText}` : `Pay ${priceText} to Unlock Link`}
+                  Pay {priceText} to Unlock Link
                 </h3>
                 <p className="mt-1 text-xs text-rose-100 sm:text-sm">
-                  {isQrMode
-                    ? 'Pay instantly using any UPI app on your mobile'
-                    : 'Pay securely using UPI, Cards, or Netbanking via Razorpay'}
+                  Pay securely using UPI, Cards, or Netbanking via Razorpay
                 </p>
               </div>
 
               <div className="p-6">
-                {isQrMode ? (
-                  <>
-                    <QrScanner src={resolveQrUrl(settings?.qrImageUrl)} price={priceText} />
-
-                    <div className="mt-7 flex items-center justify-center gap-1.5 text-xs font-medium text-emerald-700">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                      <span>Verified Payment Partner: Razorpay</span>
-                    </div>
-
-                    <div className="mb-6 mt-3 flex flex-wrap items-center justify-center gap-2">
-                      {['GPay', 'PhonePe', 'Paytm', 'BHIM', 'UPI'].map((app) => (
-                        <span
-                          key={app}
-                          className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-[11px] font-semibold text-gray-700"
-                        >
-                          {app}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="mb-6">
-                      <h4 className="mb-2.5 text-sm font-bold text-gray-900">How to Pay</h4>
-                      <ol className="list-inside list-decimal space-y-2 text-xs text-gray-600 sm:text-sm">
-                        <li>Open Google Pay, PhonePe, Paytm, or BHIM on your phone.</li>
-                        <li>Scan the QR code and complete the payment.</li>
-                        <li>Click the button below to generate your private gift link.</li>
-                      </ol>
-                    </div>
-                  </>
-                ) : (
-                  <div className="mb-6 flex flex-col items-center py-6 text-center">
-                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#FFF1D8] via-[#F7C9D6] to-[#EFA9BF] shadow-lg">
-                      <Lock className="h-9 w-9 text-[#8d2448]" />
-                    </div>
-                    <h4 className="mt-4 text-base font-bold text-gray-900">Secure Razorpay Checkout</h4>
-                    <p className="mt-1 max-w-xs text-xs text-gray-600 sm:text-sm">
-                      Your private share link is generated only after the payment is verified by the backend.
-                    </p>
-                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                      {['UPI', 'Cards', 'Netbanking', 'Wallets'].map((method) => (
-                        <span
-                          key={method}
-                          className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-[11px] font-semibold text-gray-700"
-                        >
-                          {method}
-                        </span>
-                      ))}
-                    </div>
+                <div className="mb-6 flex flex-col items-center py-2 text-center">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#FFF1D8] via-[#F7C9D6] to-[#EFA9BF] shadow-lg">
+                    <Lock className="h-9 w-9 text-[#8d2448]" />
                   </div>
-                )}
+                  <h4 className="mt-4 text-base font-bold text-gray-900">Secure Razorpay Checkout</h4>
+                  <p className="mt-1 max-w-xs text-xs leading-relaxed text-gray-600 sm:text-sm">
+                    Choose UPI in checkout to scan the QR with the exact amount ({priceText}) prefilled. Your private share link is generated only after Razorpay verifies the payment.
+                  </p>
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                    {['UPI', 'Cards', 'Netbanking', 'Wallets'].map((method) => (
+                      <span
+                        key={method}
+                        className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-[11px] font-semibold text-gray-700"
+                      >
+                        {method}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mb-6 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
+                  <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-emerald-900">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    How payment &amp; link delivery works
+                  </h4>
+                  <ol className="list-inside list-decimal space-y-1.5 text-xs leading-relaxed text-gray-700 sm:text-sm">
+                    <li>Click &ldquo;Buy now &amp; generate link&rdquo; to open Razorpay checkout.</li>
+                    <li>Pay via UPI QR (exact {priceText} prefilled), card, or netbanking.</li>
+                    <li>Your private link appears only after the backend confirms the payment.</li>
+                  </ol>
+                </div>
 
                 {error && (
                   <p
@@ -643,11 +532,7 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
                   disabled={paying || loadingSettings || !settings?.purchasesEnabled}
                   className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#b4436c] to-[#8d2448] px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-rose-300/50 transition-all hover:from-[#a1375d] hover:to-[#781d3c] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:text-base"
                 >
-                  <span>
-                    {paying
-                      ? (isQrMode ? 'Generating your link...' : 'Opening secure checkout...')
-                      : (isQrMode ? 'I Have Paid — Generate My Link' : 'Buy now & generate link')}
-                  </span>
+                  <span>{paying ? 'Opening secure checkout...' : 'Buy now & generate link'}</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
 
@@ -683,7 +568,7 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
   )
 }
 
-function CheckoutHeader({ isQrMode }) {
+function CheckoutHeader() {
   return (
     <header className="sticky top-0 z-10 border-b border-pink-100 bg-white/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-3 sm:flex-row sm:px-6">
@@ -703,7 +588,7 @@ function CheckoutHeader({ isQrMode }) {
 
         <div className="flex items-center gap-1.5 text-xs font-medium text-gray-600">
           <Lock className="h-3.5 w-3.5 text-gray-500" />
-          <span>{isQrMode ? 'UPI QR Payment | 24/7 Support' : 'Razorpay Secure Payment | 24/7 Support'}</span>
+          <span>Razorpay Secure Payment | 24/7 Support</span>
         </div>
       </div>
     </header>

@@ -111,10 +111,6 @@ export async function createOrder(req, res) {
   if (!settings.purchasesEnabled) {
     return res.status(403).json({ success: false, message: 'Purchases are currently disabled. Please try again later.' })
   }
-  if ((settings.paymentMode || 'razorpay') !== 'razorpay') {
-    return res.status(403).json({ success: false, message: 'Razorpay checkout is not active right now. Please use the QR option.' })
-  }
-
   // Idempotent: if already paid/published, return the existing share link.
   if (gift.isPublished && gift.shareSlug) {
     return res.json({
@@ -135,7 +131,7 @@ export async function createOrder(req, res) {
 
   const rz = getRazorpay()
   if (!rz) {
-    return res.status(503).json({ success: false, message: 'Payment gateway is not configured. Please contact support.' })
+    return res.status(503).json({ success: false, message: 'Razorpay payment gateway is not configured yet. Please contact support.' })
   }
 
   const receipt = `lf_${String(gift._id).slice(-10)}_${Date.now().toString(36)}`.slice(0, 40)
@@ -332,66 +328,4 @@ export async function razorpayWebhook(req, res) {
 
   // Always 200 for verified webhooks to avoid noisy retries.
   res.json({ success: true, received: true })
-}
-
-// TEMPORARY QR MODE: used only when an admin explicitly switches paymentMode to 'qr'.
-// Publishes the gift and generates the private link after the creator confirms the QR payment.
-export async function confirmQrPayment(req, res) {
-  const { giftId } = req.body || {}
-  const gift = await ensureOwnedGift(giftId, req, res)
-  if (!gift) return
-
-  const settings = await WebsiteSettings.getSingleton()
-  if ((settings.paymentMode || 'razorpay') !== 'qr') {
-    return res.status(403).json({ success: false, message: 'QR payment mode is not enabled' })
-  }
-  if (!settings.purchasesEnabled) {
-    return res.status(403).json({ success: false, message: 'Purchases are currently disabled. Please try again later.' })
-  }
-
-  if (gift.isPublished && gift.shareSlug) {
-    return res.json({
-      success: true,
-      data: {
-        verified: true,
-        alreadyPaid: true,
-        shareSlug: gift.shareSlug,
-        shareUrl: buildShareUrl(req, gift.shareSlug),
-        paymentStatus: 'paid',
-      },
-    })
-  }
-
-  const priceRupees = settings.discountedPrice != null ? settings.discountedPrice : settings.giftPrice
-  const amount = Math.round(Number(priceRupees) * 100)
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return res.status(400).json({ success: false, message: 'Invalid gift price configuration' })
-  }
-
-  const orderId = `qr_${crypto.randomBytes(10).toString('hex')}`
-  const payment = await Payment.create({
-    giftType: 'birthday',
-    giftId: gift._id,
-    method: 'qr_manual',
-    razorpayOrderId: orderId,
-    amount,
-    currency: settings.currency || 'INR',
-    status: 'paid',
-    receipt: orderId,
-    notes: { giftSlug: gift.slug, mode: 'temporary_qr' },
-    verifiedAt: new Date(),
-    paidAt: new Date(),
-  })
-
-  await publishGiftForPayment(gift, payment, {})
-
-  res.json({
-    success: true,
-    data: {
-      verified: true,
-      shareSlug: gift.shareSlug,
-      shareUrl: buildShareUrl(req, gift.shareSlug),
-      paymentStatus: 'paid',
-    },
-  })
 }

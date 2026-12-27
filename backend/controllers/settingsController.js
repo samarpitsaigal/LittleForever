@@ -18,8 +18,7 @@ export async function getPublicSettings(req, res) {
       effectivePrice: price,
       purchasesEnabled: settings.purchasesEnabled,
       currency: settings.currency || 'INR',
-      paymentMode: settings.paymentMode || 'razorpay',
-      qrImageUrl: settings.qrImageDataUrl || settings.qrImageUrl || '/qr/payment-qr.png',
+      paymentMode: 'razorpay',
     },
   })
 }
@@ -67,12 +66,14 @@ export async function updateAdminSettings(req, res) {
     settings.currency = currency
   }
 
-  if (body.paymentMode !== undefined) {
-    if (!['razorpay', 'qr'].includes(body.paymentMode)) {
-      return res.status(400).json({ success: false, message: 'paymentMode must be razorpay or qr' })
-    }
-    settings.paymentMode = body.paymentMode
+  if (body.paymentMode !== undefined && body.paymentMode !== 'razorpay') {
+    return res.status(400).json({
+      success: false,
+      message: 'Only verified Razorpay checkout is supported. Manual QR confirmation that issues links without payment has been removed.',
+    })
   }
+  // Never allow an unverified payment mode to publish links.
+  settings.paymentMode = 'razorpay'
 
   if (body.qrImageUrl !== undefined) {
     const url = String(body.qrImageUrl || '').trim()

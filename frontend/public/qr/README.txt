@@ -1,10 +1,7 @@
-Drop the temporary payment QR image in this folder as:
+Legacy static QR image folder (kept for reference only).
 
-  payment-qr.png   (or .jpg / .jpeg / .webp)
-
-The Buy & Create Link screen shows this QR inside the scanner frame when
-admin paymentMode is set to "qr". You can also upload a QR from the admin
-panel (POST /api/admin/qr), which overrides this public image.
-
-Later, replace the QR flow with Razorpay by switching admin paymentMode
-back to "razorpay".
+A static UPI QR cannot notify the backend when a payment succeeds, so it is
+no longer used to generate gift links. All purchases now go through verified
+Razorpay checkout, which prefills the exact order amount (including the UPI
+QR inside checkout) and publishes the private link only after Razorpay
+confirms the payment.

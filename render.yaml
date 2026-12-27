@@ -22,7 +22,7 @@ services:
         sync: false
       # Origin used when generating /m/<shareSlug> links.
       - key: PUBLIC_SITE_URL
-        value: https://littleforever.in
+        value: https://little-forever-green.vercel.app
       # Razorpay credentials (set in Render dashboard; never commit real keys).
       # Configure Razorpay webhook URL: https://littleforever-1.onrender.com/api/payments/webhook
       - key: RAZORPAY_KEY_ID

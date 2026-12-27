@@ -7,8 +7,8 @@ const websiteSettingsSchema = new mongoose.Schema(
     discountedPrice: { type: Number, min: 0, default: null },
     purchasesEnabled: { type: Boolean, default: true },
     currency: { type: String, default: 'INR', trim: true },
-    // 'razorpay' = verified Razorpay checkout/webhooks; 'qr' = temporary QR image flow.
-    paymentMode: { type: String, enum: ['razorpay', 'qr'], default: 'razorpay' },
+    // Only verified Razorpay checkout/webhooks can publish a gift share link.
+    paymentMode: { type: String, enum: ['razorpay'], default: 'razorpay' },
     qrImageUrl: { type: String, default: '/qr/payment-qr.png', trim: true },
     // Render has ephemeral disk, so uploaded QR bytes are persisted in MongoDB too.
     qrImageDataUrl: { type: String, default: null },
@@ -20,7 +20,7 @@ websiteSettingsSchema.statics.getSingleton = async function getSingleton() {
   const existing = await this.findOne({ key: 'default' })
   if (existing) {
     let changed = false
-    if (!existing.paymentMode) {
+    if (existing.paymentMode !== 'razorpay') {
       existing.paymentMode = 'razorpay'
       changed = true
     }
