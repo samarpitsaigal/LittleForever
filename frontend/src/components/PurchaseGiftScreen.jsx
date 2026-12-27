@@ -128,7 +128,10 @@ function qrCandidates(qrImageUrl) {
   const raw = String(qrImageUrl || '/qr/payment-qr.png').trim()
   if (/^data:image\//i.test(raw)) return [raw]
   const base = raw.replace(/\.(png|jpe?g|webp)$/i, '')
-  return [raw, `${base}.png`, `${base}.jpg`, `${base}.jpeg`, `${base}.webp`].filter(
+  const staticFallbacks = ['/qr/payment-qr.png', '/qr/payment-qr.jpeg'].map(
+    (p) => `${window.location.origin}${p}`
+  )
+  return [raw, `${base}.png`, `${base}.jpg`, `${base}.jpeg`, `${base}.webp`, ...staticFallbacks].filter(
     (url, i, arr) => arr.indexOf(url) === i
   )
 }

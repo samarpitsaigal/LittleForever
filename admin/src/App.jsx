@@ -406,10 +406,15 @@ export default function App() {
 
           <div className="mt-6 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
             <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#F0D6DF] bg-[#FFF9FA] p-3 sm:h-40 sm:w-40">
-              {settings?.qrImageDataUrl || settings?.qrImageUrl ? (
+              {settings?.qrImageDataUrl || settings?.qrImageUrl || settings?.fallbackQrUrl ? (
                 <img
-                  src={resolveQrUrl(settings.qrImageDataUrl || settings.qrImageUrl)}
+                  src={resolveQrUrl(settings.qrImageDataUrl || settings.qrImageUrl || settings.fallbackQrUrl)}
                   alt="Current payment QR"
+                  onError={(e) => {
+                    if (settings?.fallbackQrUrl && e.currentTarget.src !== settings.fallbackQrUrl) {
+                      e.currentTarget.src = settings.fallbackQrUrl
+                    }
+                  }}
                   className="h-full w-full object-contain"
                 />
               ) : (

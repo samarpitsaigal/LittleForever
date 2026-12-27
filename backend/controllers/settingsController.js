@@ -26,8 +26,15 @@ export async function getPublicSettings(req, res) {
 
 export async function getAdminSettings(req, res) {
   const settings = await WebsiteSettings.getSingleton()
+  const siteOrigin = String(process.env.PUBLIC_SITE_URL || process.env.CLIENT_ORIGIN || '').replace(/\/$/, '')
   res.set('Cache-Control', 'no-store')
-  res.json({ success: true, data: settings })
+  res.json({
+    success: true,
+    data: {
+      ...settings.toObject(),
+      fallbackQrUrl: siteOrigin ? `${siteOrigin}/qr/payment-qr.jpeg` : null,
+    },
+  })
 }
 
 export async function updateAdminSettings(req, res) {
