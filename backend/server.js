@@ -40,10 +40,14 @@ const adminCors = cors({
   origin: (_origin, callback) => callback(null, true),
 })
 
+// Allow local dev frontends to call the deployed API during testing.
+const isLocalDevOrigin = (origin) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(String(origin || ''))
+
 const siteCors = cors({
   ...corsOptions,
   origin(origin, callback) {
-    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin) || isLocalDevOrigin(origin)) {
       return callback(null, true)
     }
     // Decline without throwing, so preflight returns a clean CORS block instead of a 500.
