@@ -73,7 +73,7 @@ function readSessionAdminKey() {
 }
 
 export default function App() {
-  const [keyInput, setKeyInput] = useState(readSessionAdminKey)
+  const [keyInput, setKeyInput] = useState('')
   const [activeKey, setActiveKey] = useState(readSessionAdminKey)
   const [authError, setAuthError] = useState('')
   const [loadingAuth, setLoadingAuth] = useState(false)
