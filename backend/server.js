@@ -27,18 +27,34 @@ const allowedOrigins = [process.env.CLIENT_ORIGIN, process.env.ADMIN_ORIGIN]
   .map((origin) => origin.trim())
   .filter(Boolean)
 
-app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
-        return callback(null, true)
-      }
-      return callback(new Error('Origin not allowed by CORS'))
-    },
-    credentials: true,
-    allowedHeaders: ['Content-Type', 'x-admin-key', 'x-owner-token', 'x-razorpay-signature'],
-  }),
-)
+const corsOptions = {
+  credentials: true,
+  allowedHeaders: ['Content-Type', 'x-admin-key', 'x-owner-token', 'x-razorpay-signature'],
+}
+
+// The admin app is hosted separately (Vercel / local dev) and every /api/admin
+// request is authenticated with x-admin-key, so its origin is allowed even if
+// ADMIN_ORIGIN was not configured. This fixes preflight "Failed to fetch".
+const adminCors = cors({
+  ...corsOptions,
+  origin: (_origin, callback) => callback(null, true),
+})
+
+const siteCors = cors({
+  ...corsOptions,
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+      return callback(null, true)
+    }
+    // Decline without throwing, so preflight returns a clean CORS block instead of a 500.
+    return callback(null, false)
+  },
+})
+
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/admin')) return adminCors(req, res, next)
+  return siteCors(req, res, next)
+})
 // Capture raw body for Razorpay webhook signature verification.
 app.use(
   express.json({
