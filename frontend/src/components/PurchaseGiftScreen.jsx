@@ -217,6 +217,28 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
           order_id: order.orderId,
           prefill: { name: senderName || '' },
           notes: order.notes || {},
+          // Land directly on Razorpay's UPI QR (exact order amount prefilled),
+          // while keeping card / netbanking / wallet as fallback methods.
+          config: {
+            display: {
+              blocks: {
+                upi_qr: {
+                  name: 'Scan UPI QR',
+                  instruments: [{ method: 'upi', flows: ['qr'] }],
+                },
+                other: {
+                  name: 'Other payment methods',
+                  instruments: [
+                    { method: 'card' },
+                    { method: 'netbanking' },
+                    { method: 'wallet' },
+                  ],
+                },
+              },
+              sequence: ['block.upi_qr', 'block.other'],
+              preferences: { show_default_blocks: false },
+            },
+          },
           theme: { color: '#8d2448' },
           modal: {
             ondismiss: () => {
