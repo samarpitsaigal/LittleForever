@@ -27,13 +27,14 @@ function formatDate(value) {
 
 function resolveQrUrl(url) {
   const raw = String(url || '/qr/payment-qr.png').trim()
-  if (/^https?:\/\//i.test(raw)) return raw
+  if (/^(https?:\/\/|data:image\/)/i.test(raw)) return raw
   if (/^\/uploads\//i.test(raw)) return `${API_BASE}${raw}`
   return raw
 }
 
 function apiFetch(path, adminKey, options = {}) {
   return fetch(`${API_BASE}${path}`, {
+    cache: 'no-store',
     ...options,
     headers: {
       'x-admin-key': adminKey,
@@ -405,9 +406,9 @@ export default function App() {
 
           <div className="mt-6 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
             <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#F0D6DF] bg-[#FFF9FA] p-3 sm:h-40 sm:w-40">
-              {settings?.qrImageUrl ? (
+              {settings?.qrImageDataUrl || settings?.qrImageUrl ? (
                 <img
-                  src={resolveQrUrl(settings.qrImageUrl)}
+                  src={resolveQrUrl(settings.qrImageDataUrl || settings.qrImageUrl)}
                   alt="Current payment QR"
                   className="h-full w-full object-contain"
                 />

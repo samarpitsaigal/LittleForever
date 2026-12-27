@@ -1,7 +1,7 @@
 ﻿import { request } from './birthday'
 
 export async function getPublicSettings() {
-  const body = await request('/api/settings/public')
+  const body = await request('/api/settings/public', { cache: 'no-store' })
   return body.data
 }
 

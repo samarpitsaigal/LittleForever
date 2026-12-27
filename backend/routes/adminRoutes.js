@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import fs from 'node:fs/promises'
 import { asyncHandler } from '../middleware/asyncHandler.js'
 import { requireAdmin } from '../middleware/adminAuth.js'
 import { getAdminSettings, updateAdminSettings } from '../controllers/settingsController.js'
@@ -19,10 +20,16 @@ router.post('/qr', uploadQrImage, asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'No QR image uploaded' })
   }
   const url = `/uploads/${req.file.filename}`
+  const bytes = await fs.readFile(req.file.path)
+  const dataUrl = `data:${req.file.mimetype};base64,${bytes.toString('base64')}`
+
   const settings = await WebsiteSettings.getSingleton()
   settings.qrImageUrl = url
+  settings.qrImageDataUrl = dataUrl
   await settings.save()
-  res.json({ success: true, data: { qrImageUrl: url, settings } })
+
+  res.set('Cache-Control', 'no-store')
+  res.json({ success: true, data: { qrImageUrl: url, effectiveQrUrl: dataUrl, settings } })
 }))
 
 router.get('/payments', asyncHandler(async (req, res) => {

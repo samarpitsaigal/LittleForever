@@ -9,6 +9,7 @@ function normalizePrice(value) {
 export async function getPublicSettings(req, res) {
   const settings = await WebsiteSettings.getSingleton()
   const price = settings.discountedPrice != null ? settings.discountedPrice : settings.giftPrice
+  res.set('Cache-Control', 'no-store')
   res.json({
     success: true,
     data: {
@@ -18,13 +19,14 @@ export async function getPublicSettings(req, res) {
       purchasesEnabled: settings.purchasesEnabled,
       currency: settings.currency || 'INR',
       paymentMode: settings.paymentMode || 'razorpay',
-      qrImageUrl: settings.qrImageUrl || '/qr/payment-qr.png',
+      qrImageUrl: settings.qrImageDataUrl || settings.qrImageUrl || '/qr/payment-qr.png',
     },
   })
 }
 
 export async function getAdminSettings(req, res) {
   const settings = await WebsiteSettings.getSingleton()
+  res.set('Cache-Control', 'no-store')
   res.json({ success: true, data: settings })
 }
 
@@ -67,12 +69,17 @@ export async function updateAdminSettings(req, res) {
 
   if (body.qrImageUrl !== undefined) {
     const url = String(body.qrImageUrl || '').trim()
-    if (url && !/^(\/|https?:\/\/)/i.test(url)) {
+    if (url && !/^(\/|https?:\/\/|data:image\/)/i.test(url)) {
       return res.status(400).json({ success: false, message: 'qrImageUrl must be a relative path or http(s) URL' })
+    }
+    // Only clear the stored upload when the admin explicitly changes the URL field.
+    if (url !== settings.qrImageUrl) {
+      settings.qrImageDataUrl = null
     }
     settings.qrImageUrl = url || '/qr/payment-qr.png'
   }
 
   await settings.save()
+  res.set('Cache-Control', 'no-store')
   res.json({ success: true, data: settings })
 }

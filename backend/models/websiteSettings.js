@@ -10,6 +10,8 @@ const websiteSettingsSchema = new mongoose.Schema(
     // 'razorpay' = verified Razorpay checkout/webhooks; 'qr' = temporary QR image flow.
     paymentMode: { type: String, enum: ['razorpay', 'qr'], default: 'razorpay' },
     qrImageUrl: { type: String, default: '/qr/payment-qr.png', trim: true },
+    // Render has ephemeral disk, so uploaded QR bytes are persisted in MongoDB too.
+    qrImageDataUrl: { type: String, default: null },
   },
   { timestamps: true }
 )

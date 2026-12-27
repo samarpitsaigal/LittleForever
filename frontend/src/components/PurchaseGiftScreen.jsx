@@ -116,7 +116,7 @@ function GiftIllustration() {
 
 function resolveQrUrl(qrImageUrl) {
   const raw = String(qrImageUrl || '/qr/payment-qr.png').trim()
-  if (/^https?:\/\//i.test(raw)) return raw
+  if (/^(https?:\/\/|data:image\/)/i.test(raw)) return raw
   // /qr/... lives in frontend/public; /uploads/... is served by the backend.
   if (/^\/uploads\//i.test(raw)) return `${API_BASE}${raw}`
   return raw.startsWith('/')
@@ -126,6 +126,7 @@ function resolveQrUrl(qrImageUrl) {
 
 function qrCandidates(qrImageUrl) {
   const raw = String(qrImageUrl || '/qr/payment-qr.png').trim()
+  if (/^data:image\//i.test(raw)) return [raw]
   const base = raw.replace(/\.(png|jpe?g|webp)$/i, '')
   return [raw, `${base}.png`, `${base}.jpg`, `${base}.jpeg`, `${base}.webp`].filter(
     (url, i, arr) => arr.indexOf(url) === i
