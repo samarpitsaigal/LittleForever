@@ -64,18 +64,15 @@ function StatusPill({ status }) {
   )
 }
 
-function readStoredAdminKey() {
-  try {
-    return localStorage.getItem('lf_admin_key') || sessionStorage.getItem('lf_admin_key') || ''
-  } catch {
-    return ''
-  }
-}
-
 export default function App() {
-  const [remember, setRemember] = useState(true)
-  const [keyInput, setKeyInput] = useState(readStoredAdminKey)
-  const [activeKey, setActiveKey] = useState(readStoredAdminKey)
+  const [keyInput, setKeyInput] = useState(() => {
+    try {
+      return sessionStorage.getItem('lf_admin_key') || ''
+    } catch {
+      return ''
+    }
+  })
+  const [activeKey, setActiveKey] = useState('')
   const [authError, setAuthError] = useState('')
   const [loadingAuth, setLoadingAuth] = useState(false)
 
@@ -138,13 +135,7 @@ export default function App() {
       await apiFetch('/api/admin/settings', key)
       setActiveKey(key)
       try {
-        if (remember) {
-          localStorage.setItem('lf_admin_key', key)
-          sessionStorage.removeItem('lf_admin_key')
-        } else {
-          sessionStorage.setItem('lf_admin_key', key)
-          localStorage.removeItem('lf_admin_key')
-        }
+        sessionStorage.setItem('lf_admin_key', key)
       } catch {
         /* ignore storage errors */
       }
@@ -162,7 +153,6 @@ export default function App() {
     setPayments([])
     setLinks([])
     try {
-      localStorage.removeItem('lf_admin_key')
       sessionStorage.removeItem('lf_admin_key')
     } catch {
       /* ignore storage errors */
@@ -248,15 +238,6 @@ export default function App() {
               aria-label="Admin key"
               className="w-full rounded-xl border border-[#E5DFDB] bg-[#F5F1EE] px-4 py-3.5 text-sm text-[#1E1E1E] outline-none focus:border-[#C81E4C] focus:bg-white"
             />
-            <label className="flex items-center gap-2 text-xs text-[#6E6365]">
-              <input
-                type="checkbox"
-                checked={remember}
-                onChange={(e) => setRemember(e.target.checked)}
-                className="h-4 w-4 accent-[#C81E4C]"
-              />
-              Remember on this device (no need to type again)
-            </label>
             {authError && (
               <p className="text-sm font-semibold text-[#C81E4C]" role="alert">{authError}</p>
             )}
