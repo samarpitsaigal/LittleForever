@@ -255,22 +255,51 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#FFF8F3] via-[#FBE9EE] to-[#FAF7F5] px-5 py-8 text-[#1E1E1E] sm:px-8 sm:py-12">
-      <div className="mx-auto w-full max-w-6xl">
+    <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-b from-[#FFF8F3] via-[#FBE9EE] to-[#FAF7F5] px-4 py-6 text-[#1E1E1E] sm:px-8 sm:py-12">
+      <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#F7D9B8]/50 blur-3xl" />
+      <div className="pointer-events-none absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-[#F3C9D4]/50 blur-3xl" />
+
+      <div className="relative mx-auto w-full max-w-6xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#A61731]">LittleForever</p>
-            <h1 className="mt-1 font-serif text-3xl font-bold text-[#A61731] sm:text-4xl">Admin panel</h1>
-            <p className="mt-1 text-sm text-[#6E6365]">Pricing, payment mode, QR, payment records and generated gift links.</p>
+            <h1 className="mt-1 font-serif text-2xl font-bold text-[#A61731] sm:text-4xl">Admin panel</h1>
+            <p className="mt-1 text-xs text-[#6E6365] sm:text-sm">Pricing, payment mode, QR, payment records and generated gift links.</p>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="rounded-xl border border-[#E7C9D0] bg-white/80 px-5 py-2.5 text-sm font-medium text-[#A61731] transition hover:bg-white"
-          >
-            Sign out
-          </button>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <button
+              type="button"
+              onClick={() => loadAll(activeKey)}
+              className="flex-1 rounded-xl border border-[#E7C9D0] bg-white/80 px-4 py-2.5 text-sm font-medium text-[#A61731] transition hover:bg-white sm:flex-none"
+            >
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex-1 rounded-xl border border-[#E7C9D0] bg-white/80 px-5 py-2.5 text-sm font-medium text-[#A61731] transition hover:bg-white sm:flex-none"
+            >
+              Sign out
+            </button>
+          </div>
         </div>
+
+        <nav className="mt-5 flex flex-wrap gap-2 text-xs font-semibold sm:text-sm">
+          {[
+            { href: '#pricing', label: 'Pricing' },
+            { href: '#qr', label: 'Payment QR' },
+            { href: '#payments', label: 'Payments' },
+            { href: '#links', label: 'Links' },
+          ].map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="rounded-full border border-[#F0D6DF] bg-white/70 px-4 py-2 text-[#A61731] transition hover:bg-white hover:shadow-sm"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
 
         {loadError && (
           <p className="mt-6 rounded-xl border border-[#F2D4DA] bg-[#FFF5F7] px-4 py-3 text-sm text-[#B42346]" role="alert">
@@ -279,8 +308,8 @@ export default function App() {
         )}
 
         {/* Pricing & Payment Mode */}
-        <section className="mt-8 rounded-[1.75rem] border border-white/80 bg-white/85 p-6 shadow-[0_20px_60px_-30px_rgba(166,23,49,0.35)] backdrop-blur-sm sm:p-8">
-          <h2 className="font-serif text-2xl font-bold text-[#A61731]">Pricing &amp; purchase settings</h2>
+        <section id="pricing" className="mt-6 scroll-mt-6 rounded-[1.5rem] border border-white/80 bg-white/85 p-5 shadow-[0_20px_60px_-30px_rgba(166,23,49,0.35)] backdrop-blur-sm sm:mt-8 sm:rounded-[1.75rem] sm:p-8">
+          <h2 className="font-serif text-xl font-bold text-[#A61731] sm:text-2xl">Pricing &amp; purchase settings</h2>
           <p className="mt-1 text-sm text-[#6E6365]">All values are read dynamically from MongoDB when a new purchase starts.</p>
 
           <form onSubmit={handleSave} className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -292,7 +321,7 @@ export default function App() {
                 step="0.01"
                 value={form.giftPrice}
                 onChange={(e) => setForm((f) => ({ ...f, giftPrice: e.target.value }))}
-                className="rounded-xl border border-[#E5DFDB] bg-[#F8F4F2] px-4 py-3 text-sm outline-none focus:border-[#C81E4C] focus:bg-white"
+                className="w-full min-w-0 rounded-xl border border-[#E5DFDB] bg-[#F8F4F2] px-4 py-3 text-sm outline-none focus:border-[#C81E4C] focus:bg-white"
                 required
               />
             </label>
@@ -306,7 +335,7 @@ export default function App() {
                 value={form.discountedPrice}
                 onChange={(e) => setForm((f) => ({ ...f, discountedPrice: e.target.value }))}
                 placeholder="Leave blank for no discount"
-                className="rounded-xl border border-[#E5DFDB] bg-[#F8F4F2] px-4 py-3 text-sm outline-none focus:border-[#C81E4C] focus:bg-white"
+                className="w-full min-w-0 rounded-xl border border-[#E5DFDB] bg-[#F8F4F2] px-4 py-3 text-sm outline-none focus:border-[#C81E4C] focus:bg-white"
               />
             </label>
 
@@ -317,7 +346,7 @@ export default function App() {
                 maxLength={3}
                 value={form.currency}
                 onChange={(e) => setForm((f) => ({ ...f, currency: e.target.value.toUpperCase() }))}
-                className="rounded-xl border border-[#E5DFDB] bg-[#F8F4F2] px-4 py-3 text-sm uppercase outline-none focus:border-[#C81E4C] focus:bg-white"
+                className="w-full min-w-0 rounded-xl border border-[#E5DFDB] bg-[#F8F4F2] px-4 py-3 text-sm uppercase outline-none focus:border-[#C81E4C] focus:bg-white"
                 required
               />
             </label>
@@ -327,7 +356,7 @@ export default function App() {
               <select
                 value={form.paymentMode}
                 onChange={(e) => setForm((f) => ({ ...f, paymentMode: e.target.value }))}
-                className="rounded-xl border border-[#E5DFDB] bg-[#F8F4F2] px-4 py-3 text-sm outline-none focus:border-[#C81E4C] focus:bg-white"
+                className="w-full min-w-0 rounded-xl border border-[#E5DFDB] bg-[#F8F4F2] px-4 py-3 text-sm outline-none focus:border-[#C81E4C] focus:bg-white"
               >
                 <option value="qr">Temporary QR (scan &amp; confirm)</option>
                 <option value="razorpay">Razorpay (verified checkout)</option>
@@ -374,15 +403,15 @@ export default function App() {
         </section>
 
         {/* QR Image */}
-        <section className="mt-8 rounded-[1.75rem] border border-white/80 bg-white/85 p-6 shadow-[0_20px_60px_-30px_rgba(166,23,49,0.35)] backdrop-blur-sm sm:p-8">
-          <h2 className="font-serif text-2xl font-bold text-[#A61731]">Payment QR</h2>
+        <section id="qr" className="mt-8 scroll-mt-6 rounded-[1.5rem] border border-white/80 bg-white/85 p-5 shadow-[0_20px_60px_-30px_rgba(166,23,49,0.35)] backdrop-blur-sm sm:rounded-[1.75rem] sm:p-8">
+          <h2 className="font-serif text-xl font-bold text-[#A61731] sm:text-2xl">Payment QR</h2>
           <p className="mt-1 text-sm text-[#6E6365]">
             Upload a temporary QR here, or drop <code>payment-qr.png</code> in <code>frontend/public/qr/</code>.
             Switch payment mode back to Razorpay when the real integration is live.
           </p>
 
           <div className="mt-6 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-            <div className="flex h-40 w-40 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#F0D6DF] bg-[#FFF9FA] p-3">
+            <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#F0D6DF] bg-[#FFF9FA] p-3 sm:h-40 sm:w-40">
               {settings?.qrImageUrl ? (
                 <img
                   src={resolveQrUrl(settings.qrImageUrl)}
@@ -412,8 +441,8 @@ export default function App() {
         </section>
 
         {/* Payment Records */}
-        <section className="mt-8 rounded-[1.75rem] border border-white/80 bg-white/85 p-6 shadow-[0_20px_60px_-30px_rgba(166,23,49,0.35)] backdrop-blur-sm sm:p-8">
-          <h2 className="font-serif text-2xl font-bold text-[#A61731]">Payment records</h2>
+        <section id="payments" className="mt-8 scroll-mt-6 rounded-[1.5rem] border border-white/80 bg-white/85 p-5 shadow-[0_20px_60px_-30px_rgba(166,23,49,0.35)] backdrop-blur-sm sm:rounded-[1.75rem] sm:p-8">
+          <h2 className="font-serif text-xl font-bold text-[#A61731] sm:text-2xl">Payment records</h2>
           <p className="mt-1 text-sm text-[#6E6365]">Amounts shown are the order amounts captured at checkout.</p>
 
           <div className="mt-5 overflow-x-auto">
@@ -458,8 +487,8 @@ export default function App() {
         </section>
 
         {/* Generated Gift Links */}
-        <section className="mt-8 rounded-[1.75rem] border border-white/80 bg-white/85 p-6 shadow-[0_20px_60px_-30px_rgba(166,23,49,0.35)] backdrop-blur-sm sm:p-8">
-          <h2 className="font-serif text-2xl font-bold text-[#A61731]">Generated gift links</h2>
+        <section id="links" className="mt-8 scroll-mt-6 rounded-[1.5rem] border border-white/80 bg-white/85 p-5 shadow-[0_20px_60px_-30px_rgba(166,23,49,0.35)] backdrop-blur-sm sm:rounded-[1.75rem] sm:p-8">
+          <h2 className="font-serif text-xl font-bold text-[#A61731] sm:text-2xl">Generated gift links</h2>
           <p className="mt-1 text-sm text-[#6E6365]">Only paid, published gifts appear here.</p>
 
           <div className="mt-5 overflow-x-auto">
@@ -488,7 +517,7 @@ export default function App() {
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="font-mono text-xs text-[#C81E4C] underline underline-offset-2 hover:text-[#A61731]"
+                          className="break-all font-mono text-xs text-[#C81E4C] underline underline-offset-2 hover:text-[#A61731]"
                         >
                           {url}
                         </a>

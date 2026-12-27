@@ -1,27 +1,31 @@
-:root {
-  font-family: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  color: #1e1e1e;
-  background: #fff8f3;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Fraunces", ui-serif, Georgia, "Times New Roman", serif;
 }
 
-* {
-  box-sizing: border-box;
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
   min-width: 320px;
+  background: #fff8f3;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
-button,
-input,
-select {
-  font: inherit;
+input:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #c81e4c;
+  outline-offset: 2px;
 }
 
-.font-serif {
-  font-family: Georgia, 'Times New Roman', serif;
+/* Keep wide admin tables scrollable without breaking page width on mobile */
+table {
+  border-collapse: collapse;
 }
