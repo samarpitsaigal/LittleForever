@@ -268,22 +268,13 @@ export default function App() {
             <h1 className="mt-1 font-serif text-2xl font-bold text-[#A61731] sm:text-4xl">Admin panel</h1>
             <p className="mt-1 text-xs text-[#6E6365] sm:text-sm">Pricing, payment mode, QR, payment records and generated gift links.</p>
           </div>
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <button
-              type="button"
-              onClick={() => loadAll(activeKey)}
-              className="flex-1 rounded-xl border border-[#E7C9D0] bg-white/80 px-4 py-2.5 text-sm font-medium text-[#A61731] transition hover:bg-white sm:flex-none"
-            >
-              Refresh
-            </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex-1 rounded-xl border border-[#E7C9D0] bg-white/80 px-5 py-2.5 text-sm font-medium text-[#A61731] transition hover:bg-white sm:flex-none"
-            >
-              Sign out
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="rounded-xl border border-[#E7C9D0] bg-white/80 px-5 py-2.5 text-sm font-medium text-[#A61731] transition hover:bg-white"
+          >
+            Sign out
+          </button>
         </div>
 
         <nav className="mt-5 flex flex-wrap gap-2 text-xs font-semibold sm:text-sm">
