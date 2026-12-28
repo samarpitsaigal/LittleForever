@@ -4,8 +4,9 @@ const paymentSchema = new mongoose.Schema(
   {
     giftType: { type: String, enum: ['birthday'], required: true, index: true },
     giftId: { type: mongoose.Schema.Types.ObjectId, ref: 'BirthdayGift', required: true, index: true },
-    method: { type: String, enum: ['razorpay', 'qr_manual'], default: 'razorpay', index: true },
-    razorpayOrderId: { type: String, required: true, unique: true, index: true },
+    method: { type: String, enum: ['razorpay', 'razorpay_qr', 'qr_manual'], default: 'razorpay', index: true },
+    razorpayOrderId: { type: String, default: '', index: true },
+    razorpayQrCodeId: { type: String, default: '', index: true },
     razorpayPaymentId: { type: String, default: '', index: true },
     razorpaySignature: { type: String, default: '' },
     amount: { type: Number, required: true, min: 0 }, // smallest currency unit (paise)
