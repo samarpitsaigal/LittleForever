@@ -389,7 +389,7 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
                 One last step
               </p>
               <h4 className="mt-2 font-serif text-2xl font-bold tracking-tight text-[#8d2448] sm:text-3xl">
-                {' your soecial gift is ready'}
+                {' your social gift is ready'}
               </h4>
               <p className="mt-2 text-sm leading-relaxed text-gray-600">
                 {'make this moment unforgettble, purchase your gift and share it with someone special.'}
@@ -507,36 +507,38 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
               </div>
 
               <div className="p-6">
-                <div className="mb-6 flex flex-col items-center py-2 text-center">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#FFF1D8] via-[#F7C9D6] to-[#EFA9BF] shadow-lg">
-                    <Lock className="h-9 w-9 text-[#8d2448]" />
-                  </div>
-                  <h4 className="mt-4 text-base font-bold text-gray-900">Secure Razorpay Checkout</h4>
-                  <p className="mt-1 max-w-xs text-xs leading-relaxed text-gray-600 sm:text-sm">
-                    Choose UPI in checkout to scan the QR with the exact amount ({priceText}) prefilled. Your private share link is generated only after Razorpay verifies the payment.
-                  </p>
+                <div className="mb-6 flex flex-col items-center text-center">
+                  <button
+                    type="button"
+                    onClick={handleBuy}
+                    disabled={paying || loadingSettings || !settings?.purchasesEnabled}
+                    className="group w-full rounded-2xl border border-rose-100 bg-gradient-to-b from-[#FFF9FA] to-[#FFF1F4] p-4 shadow-inner transition hover:border-rose-200 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-70"
+                    aria-label={`Pay ${priceText} via UPI QR`}
+                  >
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8d2448]">Scan &amp; Pay via UPI</p>
+                    <div className="mx-auto mt-3 flex h-48 w-48 items-center justify-center rounded-xl border border-rose-200 bg-white p-3 sm:h-56 sm:w-56">
+                      <div className="flex flex-col items-center gap-2 text-[#8d2448]">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" className="h-20 w-20" fill="currentColor">
+                          <path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm10 0h2v2h-2v-2zm-2 2h2v2h-2v-2zm2 2h2v2h-2v-2zm2-2h2v2h-2v-2zm2-2h2v2h-2v-2zm0 4h2v4h-4v-2h2v-2zm-4 2h2v2h-2v-2z" />
+                        </svg>
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.18em]">
+                          {paying ? 'Opening...' : 'Tap to show QR'}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="mt-4 text-2xl font-bold text-gray-900">{priceText}</p>
+                    <p className="mt-1 text-xs text-gray-600">Exact amount prefilled in UPI QR</p>
+                  </button>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                    {['UPI', 'Cards', 'Netbanking', 'Wallets'].map((method) => (
+                    {['GPay', 'PhonePe', 'Paytm', 'BHIM'].map((app) => (
                       <span
-                        key={method}
+                        key={app}
                         className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-[11px] font-semibold text-gray-700"
                       >
-                        {method}
+                        {app}
                       </span>
                     ))}
                   </div>
-                </div>
-
-                <div className="mb-6 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
-                  <h4 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-emerald-900">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    How payment &amp; link delivery works
-                  </h4>
-                  <ol className="list-inside list-decimal space-y-1.5 text-xs leading-relaxed text-gray-700 sm:text-sm">
-                    <li>Click &ldquo;Buy now &amp; generate link&rdquo; to open Razorpay checkout.</li>
-                    <li>Pay via UPI QR (exact {priceText} prefilled), card, or netbanking.</li>
-                    <li>Your private link appears only after the backend confirms the payment.</li>
-                  </ol>
                 </div>
 
                 {error && (
