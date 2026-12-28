@@ -19,6 +19,8 @@ import {
 import {
   getPublicSettings,
   createPaymentOrder,
+  createPaymentQr,
+  getPaymentStatus,
   verifyPayment,
   reportPaymentFailure,
 } from '../api/payments'
@@ -119,6 +121,8 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
   const [error, setError] = useState('')
   const [shareUrl, setShareUrl] = useState('')
   const [copied, setCopied] = useState(false)
+  const [qrData, setQrData] = useState(null)
+  const [qrError, setQrError] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -136,6 +140,49 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    if (!giftId || !ownerToken) return undefined
+    let mounted = true
+    createPaymentQr({ giftId }, ownerToken)
+      .then((data) => {
+        if (!mounted) return
+        if (data?.alreadyPaid && data?.shareUrl) {
+          setShareUrl(data.shareUrl)
+          return
+        }
+        setQrData(data)
+      })
+      .catch(() => {
+        if (mounted) setQrError(true)
+      })
+    return () => {
+      mounted = false
+    }
+  }, [giftId, ownerToken])
+
+  useEffect(() => {
+    if (!qrData?.qrCodeId || !giftId || !ownerToken || shareUrl) return undefined
+    let cancelled = false
+
+    const poll = async () => {
+      try {
+        const status = await getPaymentStatus(giftId, ownerToken, { qrCodeId: qrData.qrCodeId })
+        if (!cancelled && status?.paid && status?.shareUrl) {
+          setShareUrl(status.shareUrl)
+        }
+      } catch {
+        // ignore poll errors
+      }
+    }
+
+    poll()
+    const id = setInterval(poll, 4000)
+    return () => {
+      cancelled = true
+      clearInterval(id)
+    }
+  }, [qrData?.qrCodeId, giftId, ownerToken, shareUrl])
 
   const currency = settings?.currency || 'INR'
 
@@ -508,27 +555,31 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
 
               <div className="p-6">
                 <div className="mb-6 flex flex-col items-center text-center">
-                  <button
-                    type="button"
-                    onClick={handleBuy}
-                    disabled={paying || loadingSettings || !settings?.purchasesEnabled}
-                    className="group w-full rounded-2xl border border-rose-100 bg-gradient-to-b from-[#FFF9FA] to-[#FFF1F4] p-4 shadow-inner transition hover:border-rose-200 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-70"
-                    aria-label={`Pay ${priceText} via UPI QR`}
-                  >
+                  <div className="w-full rounded-2xl border border-rose-100 bg-gradient-to-b from-[#FFF9FA] to-[#FFF1F4] p-4 shadow-inner">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8d2448]">Scan &amp; Pay via UPI</p>
-                    <div className="mx-auto mt-3 flex h-48 w-48 items-center justify-center rounded-xl border border-rose-200 bg-white p-3 sm:h-56 sm:w-56">
-                      <div className="flex flex-col items-center gap-2 text-[#8d2448]">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" className="h-20 w-20" fill="currentColor">
-                          <path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm10 0h2v2h-2v-2zm-2 2h2v2h-2v-2zm2 2h2v2h-2v-2zm2-2h2v2h-2v-2zm2-2h2v2h-2v-2zm0 4h2v4h-4v-2h2v-2zm-4 2h2v2h-2v-2z" />
-                        </svg>
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.18em]">
-                          {paying ? 'Opening...' : 'Tap to show QR'}
-                        </span>
-                      </div>
+                    <div className="mx-auto mt-3 flex h-52 w-52 items-center justify-center overflow-hidden rounded-xl border border-rose-200 bg-white p-2 sm:h-60 sm:w-60">
+                      {qrData?.qrImageUrl ? (
+                        <img
+                          src={qrData.qrImageUrl}
+                          alt={`UPI QR code for ${priceText}`}
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center gap-2 text-[#8d2448]">
+                          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-20 w-20" fill="currentColor">
+                            <path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm10 0h2v2h-2v-2zm-2 2h2v2h-2v-2zm2 2h2v2h-2v-2zm2-2h2v2h-2v-2zm2-2h2v2h-2v-2zm0 4h2v4h-4v-2h2v-2zm-4 2h2v2h-2v-2z" />
+                          </svg>
+                          <span className="text-[11px] font-semibold uppercase tracking-[0.18em]">
+                            {qrError ? 'QR unavailable' : 'Loading QR...'}
+                          </span>
+                        </div>
+                      )}
                     </div>
                     <p className="mt-4 text-2xl font-bold text-gray-900">{priceText}</p>
-                    <p className="mt-1 text-xs text-gray-600">Exact amount prefilled in UPI QR</p>
-                  </button>
+                    <p className="mt-1 text-xs text-gray-600">
+                      {qrData?.qrImageUrl ? 'Scan with any UPI app — exact amount is prefilled' : 'Tap the button below to open secure checkout'}
+                    </p>
+                  </div>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                     {['GPay', 'PhonePe', 'Paytm', 'BHIM'].map((app) => (
                       <span
