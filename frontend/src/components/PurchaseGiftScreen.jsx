@@ -271,7 +271,7 @@ export default function PurchaseGiftScreen({ giftId, ownerToken, recipientName, 
               blocks: {
                 upi_qr: {
                   name: 'Scan UPI QR',
-                  instruments: [{ method: 'upi', flows: ['qr'] }],
+                  instruments: [{ method: 'upi', flows: ['intent', 'qr'] }],
                 },
                 other: {
                   name: 'Other payment methods',
